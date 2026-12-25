@@ -41,6 +41,7 @@ test('generated calibration pieces use installed presets and retain separate pee
     const profile = zip['Metadata/project_settings.config'] && JSON.parse(strFromU8(zip['Metadata/project_settings.config']));
     if (name === 'joint-samples') {
       assert.equal(profile, undefined);
+      assert.equal(strFromU8(zip['3D/3dmodel.model']).match(/<base /g).length, 1);
       assert.equal(strFromU8(zip['3D/3dmodel.model']).match(/<mesh>/g).length, 1);
       continue;
     }

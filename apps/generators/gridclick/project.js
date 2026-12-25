@@ -204,7 +204,7 @@ export function project(state, s, presets, profiles, progress) {
     <metadata name="Designer">GridClick generator</metadata>
     <metadata name="Title">Gridfinity drawer kit</metadata>
     <metadata name="Description">All build plates; verify your printer and filament profiles before slicing.</metadata>
-    <resources><basematerials id="1"><base name="${body}" displaycolor="#4288CCFF"/><base name="${peel}" displaycolor="#F2A43AFF"/></basematerials>`);
+    <resources><basematerials id="1"><base name="${body}" displaycolor="#4288CCFF"/>${needsProfile ? `<base name="${peel}" displaycolor="#F2A43AFF"/>` : ''}</basematerials>`);
   let id = 2,
     i = 0,
     build = '',
