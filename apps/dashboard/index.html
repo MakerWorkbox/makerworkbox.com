@@ -118,6 +118,12 @@ header nav{flex:1;min-width:0}
 }
 @media(max-width:520px){header .brand span{display:none}}
 @media(max-width:359px){header{padding:0 4px;gap:2px} header nav{gap:2px}.repositories summary{width:28px}}
+main .case-card { display:flex; flex-direction:column; min-width:0 }
+.case-card > a { flex:1; border-bottom:0; border-radius:14px 14px 0 0 }
+.case-card small { display:block; background:white; border:1px solid #d5dcd7; border-top:0; border-radius:0 0 14px 14px; padding:0 18px 16px; font-size:13px; overflow-wrap:anywhere }
+[data-theme=dark] .case-card small { background:#252b2f; border-color:#455156 }
+main .case-card small a { display:inline; color:light-dark(#086651,#96dec5); padding:0; border:0; background:transparent; text-decoration:underline; text-underline-offset:2px; box-shadow:none }
+@media(max-width:760px){.case-card small{padding:0 12px 12px}}
 main .community { margin-top:32px; border-top:1px solid #839b932f; padding-top:20px }
 .community h2 { margin:0 0 5px }
 .community-links { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:14px }
@@ -204,9 +210,12 @@ main .community { margin-top:32px; border-top:1px solid #839b932f; padding-top:2
 <a href="#storehouse">
 <img src="/storehouse.webp" alt="" />
 <h2>HF bins <span>→</span></h2><p>Fit Harbor Freight Storehouse organizers 93928 and 93927.</p></a>
+<div class="case-card">
 <a href="#cases">
 <img src="/bins/cases/case.webp" alt="" />
 <h2>Cases <span>→</span></h2><p>Design a rugged Gridfinity case with a solid or clear lid.</p></a>
+<small>Based on <a href="https://github.com/smkent/monoscad" target="_blank" rel="noopener noreferrer">github.com/smkent/monoscad</a></small></div>
+<div class="case-card">
 <a href="#enclosures">
 <svg viewBox="0 0 200 130" aria-hidden="true">
 <path fill="#b6d7ef" d="m28 72 60-27 84 28v19l-61 28-83-30z"/><path fill="#71c3b2" d="m28 72 60-27 84 28-61 28z"/>
@@ -216,6 +225,7 @@ main .community { margin-top:32px; border-top:1px solid #839b932f; padding-top:2
 <path d="M111 65v13M68 35l24-11M80 39l24-11M92 43l24-11M104 47l24-11"/>
 </svg>
 <h2>SBC cases <span>→</span></h2><p>Make a Raspberry Pi, NodeMCU or WisBlock enclosure with room for add-on boards and ports.</p></a>
+<small>Based on <a href="https://github.com/hominoids/SBC_Case_Builder" target="_blank" rel="noopener noreferrer">github.com/hominoids/SBC_Case_Builder</a></small></div>
 <a href="#labels">
 <img src="/labels.webp" alt="" />
 <h2>Labels <span>→</span></h2><p>Make snap labels for bins and slide-in nameplates for cases.</p></a>
