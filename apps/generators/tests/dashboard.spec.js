@@ -48,7 +48,9 @@ test('About explains local processing and temporary transfers', async ({ page })
   await expect(page.getByRole('heading', {name: 'What are you making?'})).toBeVisible();
   await page.getByRole('link', {name:'About'}).click();
   const about = page.frameLocator('iframe[title="About"]');
-  await expect(about.getByText('Your browser does the work')).toBeVisible();
+  await expect(about.getByText(/Your original creations are yours/)).toBeVisible();
+  await expect(about.getByText(/Models and source files you use keep their own licenses/)).toBeVisible();
+  await expect(about.locator('body')).not.toContainText('Cloudflare');
   await expect(about.getByText(/five minutes/)).toBeVisible();
   await expect(about.getByText('Credits and source')).toBeVisible();
 });
