@@ -18,7 +18,7 @@ export function designer({ steps, configure, describe, file, source, model = 'bi
   const palette = document.createElement('section');
   palette.className = 'palette';
   palette.innerHTML = '<h2>Filament colors</h2>' + colorFields(model==='storehouse') +
-    '<p>3MF keeps filament assignments. STL contains only the shape.</p>';
+    '<p>3MF keeps color parts together and uses your slicer settings. Check filament slots after import. STL contains only the shape.</p>';
   form.firstElementChild.after(palette);
   const args = new URLSearchParams(location.search);
   for (const field of form.querySelectorAll('input,select')) {

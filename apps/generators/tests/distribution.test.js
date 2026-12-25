@@ -38,7 +38,12 @@ test('support selection keeps the body preset and H3C tower clear of the split a
 test('generated calibration pieces use installed presets and retain separate peel layers', () => {
   for (const name of ['one-cell-test','joint-samples']) {
     const zip = archive('gridclick/gridclick-'+name+'.3mf');
-    const profile = JSON.parse(strFromU8(zip['Metadata/project_settings.config']));
+    const profile = zip['Metadata/project_settings.config'] && JSON.parse(strFromU8(zip['Metadata/project_settings.config']));
+    if (name === 'joint-samples') {
+      assert.equal(profile, undefined);
+      assert.equal(strFromU8(zip['3D/3dmodel.model']).match(/<mesh>/g).length, 1);
+      continue;
+    }
     assert.equal(profile.filament_settings_id.length, 2);
     assert.ok(!('machine_start_gcode' in profile));
     assert.ok(!('filament_start_gcode' in profile));

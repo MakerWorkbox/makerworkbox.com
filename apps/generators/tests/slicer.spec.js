@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { unzipSync } from 'fflate';
+import { unzipSync, strFromU8 } from 'fflate';
 
 for (const path of [
   '/bins/',
@@ -91,4 +91,23 @@ test('slicer logos and local downloads fit on a phone in dark mode', async ({ pa
     }
     expect(colors.size).toBe(5);
   }
+});
+
+test('old medium HF two-color Orca handoff keeps parts without replacing printer presets', async ({ page }) => {
+  await page.goto('/bins/storehouse.html?profile=short&width=2&depth=1&paint=rim');
+  await expect(page.locator('[name=profile]')).toHaveValue('short');
+  await expect(page.locator('[name=paint]')).toHaveValue('rim');
+  await page.click('#slicer');
+  await page.locator('.slicer-picker .prepare').click();
+  const orca = page.getByRole('link', { name: 'Open in OrcaSlicer' });
+  await expect(orca).toBeVisible();
+  const url = new URL(await orca.getAttribute('href')).searchParams.get('file');
+  const files = unzipSync(await (await page.request.get(url)).body());
+  expect(files['Metadata/project_settings.config']).toBeUndefined();
+  const model = strFromU8(files['3D/3dmodel.model']);
+  expect(model).not.toContain('BambuStudio');
+  expect(model.match(/<mesh>/g)).toHaveLength(2);
+  expect(model).toContain('#FFFFFFFF');
+  expect(model).toContain('#2854BFFF');
+  expect(strFromU8(files['Metadata/model_settings.config'])).toContain('key="extruder" value="2"');
 });

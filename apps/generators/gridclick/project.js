@@ -41,7 +41,7 @@ function archive() {
     finish(config, profile) {
       model.push(strToU8(buffer), true);
       add('Metadata/model_settings.config', config);
-      add('Metadata/project_settings.config', JSON.stringify(profile));
+      if (profile) add('Metadata/project_settings.config', JSON.stringify(profile));
       zip.end();
       return new Blob(chunks, { type: 'model/3mf' });
     },
@@ -182,6 +182,8 @@ function projectSettings(s, profiles, peel, depth, count) {
 export function project(state, s, presets, profiles, progress) {
   const plates = Map.groupBy(state.models, (m) => m.segment);
   if (!plates.size || plates.size > 36) throw Error('Choose between 1 and 36 build plates.');
+  const stacked = s.original_part === 'stack' && s.original_copies > 1;
+  const needsProfile = stacked || plates.size > 1 || s.original_part === 'peel';
   const stream = archive();
   const { write, finish } = stream;
   const custom = s.printer === 'custom';
@@ -198,8 +200,7 @@ export function project(state, s, presets, profiles, progress) {
   const body = s.body_material;
   const peel = s.peel_material === 'auto' ? (body === 'PLA' ? 'PETG' : 'PLA') : s.peel_material;
   write(`<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xml:lang="en-US" xmlns="${NS}">
-    <metadata name="Application">BambuStudio-2.0.0.0</metadata>
-    <metadata name="BambuStudio:3mfVersion">1</metadata>
+    ${needsProfile ? '<metadata name="Application">BambuStudio-2.0.0.0</metadata><metadata name="BambuStudio:3mfVersion">1</metadata>' : ''}
     <metadata name="Designer">GridClick generator</metadata>
     <metadata name="Title">Gridfinity drawer kit</metadata>
     <metadata name="Description">All build plates; verify your printer and filament profiles before slicing.</metadata>
@@ -252,7 +253,7 @@ export function project(state, s, presets, profiles, progress) {
   const end = performance.now();
   const blob = finish(
     '<config>' + plateXML + objects + '<assemble/></config>',
-    projectSettings(s, profiles, peel, split[1], plates.size),
+    needsProfile && projectSettings(s, profiles, peel, split[1], plates.size),
   );
   state.stats?.steps.push({ stage: 'Finalize ZIP', ms: performance.now() - end });
   return blob;

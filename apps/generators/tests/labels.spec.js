@@ -46,11 +46,10 @@ test('WASM label library, flush inlays, plate and backup work without API calls'
   const plate = unzipSync(await download(/Download plate 3MF/))
   for (const archive of [data, plate]) {
     expect(strFromU8(archive['3D/3dmodel.model'])).toContain('1 5 30 0"')
-    const settings = JSON.parse(strFromU8(archive['Metadata/project_settings.config']))
-    expect(settings.filament_colour.length).toBeGreaterThan(1)
-    expect(settings.printable_area).toEqual(['0x0','180x0','180x180','0x180'])
-    expect(settings.printer_model).toBe('Custom')
-    expect(settings.wipe_tower_y).toBeUndefined()
+    expect(archive['Metadata/project_settings.config']).toBeUndefined()
+    const xml = strFromU8(archive['3D/3dmodel.model'])
+    expect(xml).not.toContain('BambuStudio')
+    expect(xml.match(/displaycolor=/g).length).toBeGreaterThan(1)
   }
   const placements = [...strFromU8(plate['3D/3dmodel.model']).matchAll(/<item .*?transform="([^"]+)"/g)]
   expect(placements).toHaveLength(6)
