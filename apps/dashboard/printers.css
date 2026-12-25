@@ -6,6 +6,7 @@ html body .workbox-printers p{margin:0;font:14px/1.45 system-ui;color:light-dark
 html body .workbox-printers p.warning{color:light-dark(#84440b,#f0c48f)}
 html body .workbox-printers p.warning:empty{display:none}
 html body .workbox-printers label{display:grid;gap:4px;margin:0;font:600 13px/1.4 system-ui;color:inherit}
+html body .workbox-printers .nozzle-label{display:flex;align-items:center;gap:5px}
 html body .workbox-printers label.check{display:flex;align-items:center;gap:9px}
 html body .workbox-printers .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 html body .workbox-printers :is(input:not([type=checkbox]),select){width:100%;min-width:0;height:40px;box-sizing:border-box;margin:0;padding:0 10px;border:1px solid light-dark(#bfd3cc,#61787b);border-radius:7px;background:light-dark(white,#1c2024);color:inherit;font:15px system-ui}

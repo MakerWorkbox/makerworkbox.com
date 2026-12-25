@@ -8,5 +8,4 @@ test-results/
 .dev.vars*
 *.png
 !gridclick/edge-*.png
-!src/slicers/*.png
 artifacts/

@@ -17,7 +17,7 @@ for (const path of ['LICENSE','package.json','package-lock.json','build.mjs',
 for (const dir of ['src','scad','rust/src','gridclick','vendor','notices']) {
   for (const name of readdirSync(dir,{recursive:true})) {
     const path = dir + '/' + name.replaceAll('\\','/');
-    if (/\.(?:js|rs|scad|css|html|json|txt)$|\/LICENSE$/.test(path)) add(path);
+    if (path === 'src/slicers/marks.svg' || /\.(?:js|rs|scad|css|html|json|txt)$|\/LICENSE$/.test(path)) add(path);
   }
 }
 files['BUILD.txt'] = strToU8(`Use Node 24.2 or later, npm, Rust and the wasm32-unknown-unknown target.

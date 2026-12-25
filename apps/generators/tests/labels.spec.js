@@ -65,7 +65,7 @@ test('WASM label library, flush inlays, plate and backup work without API calls'
   await page.getByRole('button', {name:'Prepare slicer links'}).click()
   const link = page.locator('.slicer-links a').first()
   await expect(link).toBeVisible({timeout:15000})
-  await expect(link.locator('img')).toHaveAttribute('src','/bins/slicers/orca.png')
+  await expect(link.locator('use')).toHaveAttribute('href','/bins/slicers/marks.svg#orca')
   const url = new URL(await link.getAttribute('href')).searchParams.get('file')
   const downloaded = unzipSync(new Uint8Array(await (await fetch(url)).arrayBuffer()))
   expect(strFromU8(downloaded['3D/3dmodel.model'])).toEqual(strFromU8(plate['3D/3dmodel.model']))

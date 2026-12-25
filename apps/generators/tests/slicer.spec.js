@@ -23,8 +23,8 @@ for (const path of [
     await expect
       .poll(() =>
         picker
-          .locator('img')
-          .evaluateAll((images) => images.filter((img) => img.complete && img.naturalWidth > 0).length),
+          .locator('.slicer-icon')
+          .evaluateAll((icons) => icons.filter((icon) => icon.getBBox().width > 0).length),
       )
       .toBe(5);
     await expect(picker.getByRole('button', { name: 'Download 3MF for Cura' })).toBeVisible();
@@ -38,8 +38,8 @@ for (const path of [
     const anchors = picker.locator('a');
     await expect(anchors).toHaveCount(3);
     expect(
-      await anchors.locator('img').evaluateAll((images) => images.map((img) => img.getAttribute('src'))),
-    ).toEqual(['orca', 'bambu', 'creality'].map((id) => '/bins/slicers/' + id + '.png'));
+      await anchors.locator('use').evaluateAll((marks) => marks.map((mark) => mark.getAttribute('href'))),
+    ).toEqual(['orca', 'bambu', 'creality'].map((id) => '/bins/slicers/marks.svg#' + id));
     const urls = await anchors.evaluateAll((links) => links.map((a) => a.href));
     const url = new URL(urls[0]).searchParams.get('file');
     expect(url.startsWith(new URL(page.url()).origin + '/slicer/projects/')).toBeTruthy();
@@ -62,7 +62,7 @@ test('slicer logos and local downloads fit on a phone in dark mode', async ({ pa
   await page.click('#slicer');
   const dialog = page.locator('.slicer-picker');
   await expect(dialog.locator('.prepare')).toBeVisible();
-  await expect(dialog.locator('img')).toHaveCount(5);
+  await expect(dialog.locator('.slicer-icon')).toHaveCount(5);
   await expect.poll(() => dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await dialog.screenshot({ path: info.outputPath('slicer-phone.png') });
   const dl = page.waitForEvent('download');
@@ -71,4 +71,24 @@ test('slicer logos and local downloads fit on a phone in dark mode', async ({ pa
   await dialog.locator('.prepare').click();
   await expect(dialog.locator('.slicer-links a')).toHaveCount(3);
   await dialog.screenshot({ path: info.outputPath('slicer-ready.png') });
+  const links = dialog.locator('.slicer-links a,.manual');
+  for (const scheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme: scheme });
+    const colors = new Set();
+    for (const link of await links.all()) {
+      const icon = link.locator('.slicer-icon');
+      await page.mouse.move(1, 1);
+      await dialog.locator('.close-picker').focus();
+      const idle = await icon.evaluate(el => getComputedStyle(el).fill);
+      await link.hover();
+      const hover = await icon.evaluate(el => getComputedStyle(el).fill);
+      expect(hover).not.toBe(idle);
+      colors.add(hover);
+      await page.mouse.move(1, 1);
+      await page.keyboard.press('Tab');
+      await link.focus();
+      await expect(icon).toHaveCSS('fill', hover);
+    }
+    expect(colors.size).toBe(5);
+  }
 });
