@@ -4,11 +4,15 @@ const apps = [
   ['Creality Print', 'crealityprintlink', 'creality'],
 ];
 function logo(id) {
-  const img = document.createElement('img');
-  img.src = '/bins/slicers/' + id + '.png';
-  img.width = img.height = 24;
-  img.alt = '';
-  return img;
+  const ns = 'http://www.w3.org/2000/svg';
+  const icon = document.createElementNS(ns, 'svg');
+  icon.setAttribute('aria-hidden', 'true');
+  icon.setAttribute('class', 'slicer-icon');
+  icon.dataset.slicer = id;
+  const mark = document.createElementNS(ns, 'use');
+  mark.setAttribute('href', '/bins/slicers/marks.svg#' + id);
+  icon.append(mark);
+  return icon;
 }
 // Open a snapshot of the current export. Only Prepare transfers the model.
 export function openSlicer(choices) {
@@ -30,11 +34,18 @@ export function openSlicer(choices) {
       .slicer-picker :is(button,a):hover {box-shadow:inset 0 0 0 1px #086651}
       .slicer-picker :is(a,button) { box-sizing:border-box; gap:10px; min-height:44px; }
       .slicer-picker :is(.manual,.slicer-links a) { justify-content:flex-start; padding-inline:14px }
-      .slicer-picker img { display:block; width:24px; height:24px; flex:none; object-fit:contain }
+      .slicer-picker .slicer-icon { display:block; width:24px; height:24px; flex:none; fill:currentColor; stroke:none; color:light-dark(#344745,#d7e3df) }
       .slicer-picker .prepare {flex-wrap:wrap;gap:6px}
-      .slicer-picker .prepare span {display:flex;gap:3px;margin-inline-end:4px}
-      .slicer-picker .prepare img {width:21px;height:21px}
-      .slicer-picker .primary img,.slicer-picker .slicer-links a:first-child img {background:white;border-radius:6px;padding:2px;box-sizing:content-box}
+      .slicer-picker .prepare span {display:flex;gap:6px;margin-inline-end:4px}
+      .slicer-picker [data-slicer="orca"] {--accent:light-dark(#007f76,#47dfca)}
+      .slicer-picker [data-slicer="bambu"] {--accent:light-dark(#008834,#50de82)}
+      .slicer-picker [data-slicer="creality"] {--accent:light-dark(#638500,#b3dc4e)}
+      .slicer-picker [data-slicer="prusa"] {--accent:light-dark(#d9520b,#ff924e)}
+      .slicer-picker [data-slicer="cura"] {--accent:light-dark(#007eb4,#50caff)}
+      .slicer-picker :where(.primary,.slicer-links a:first-child) .slicer-icon {color:white}
+      .slicer-picker :is(button,a):is(:hover,:focus-visible) .slicer-icon {color:var(--accent)}
+      .slicer-picker :is(.primary,.slicer-links a:first-child):is(:hover,:focus-visible) .slicer-icon {
+        background:light-dark(white,#252b2f); border-radius:4px; box-shadow:0 0 0 2px light-dark(white,#252b2f) }
       .slicer-picker small {display:block; margin:10px 0; color:inherit; line-height:1.4}
       .slicer-picker [hidden] { display:none }
     </style>

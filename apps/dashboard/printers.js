@@ -120,7 +120,7 @@
         </div>
         <div class="row">
           <label>Build height (mm)<input name="height" type="number" min="1" max="2000" step="any" required></label>
-          <label>Nozzle (mm)<input name="nozzle" type="number" min="0.1" max="1.2" step="any" required></label>
+          <label><span class="nozzle-label"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M7,2H17V8H19V13H16.5L13,17H11L7.5,13H5V8H7V2M10,22H2V20H10A1,1 0 0,0 11,19V18H13V19A3,3 0 0,1 10,22Z"/></svg>Nozzle (mm)</span><input name="nozzle" type="number" min="0.1" max="1.2" step="any" required></label>
           <label>Layer height (mm)<input name="layer" type="number" min="0.04" max="0.8" step="any" required></label>
         </div>
         <label class="check"><input name="ams" type="checkbox"> Multicolor printing</label>

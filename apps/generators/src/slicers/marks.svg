@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <!-- Monochrome redraws of the slicer marks. See /bins/about.html for sources and licenses. -->
+  <symbol id="orca" viewBox="0 0 24 24">
+    <path fill-rule="evenodd" d="M2 3.5Q5 1.5 10 2.6Q16-1 22 3.6L8 17Q3.5 12.4 6 6Q4.5 4.2 2 3.5ZM12 6.4C13 8 18.5 4.5 17.4 3C16.4 1.6 11 5 12 6.4Z"/>
+    <path d="M4.5 20L20.2 9.2C24 18 13.4 27.8 4.5 20Z"/>
+  </symbol>
+  <symbol id="bambu" viewBox="0 0 24 24">
+    <path d="M3.5 1H11V11L3.5 14ZM13 1H20.5V11L13 8ZM3.5 16L11 13V23H3.5ZM13 10L20.5 13V23H13Z"/>
+  </symbol>
+  <symbol id="creality" viewBox="0 0 24 24">
+    <path fill-rule="evenodd" d="M10.8 2Q12-.3 13.2 2L23 21Q23.7 23.4 21.5 22.5L12 18.5L2.5 22.5Q.3 23.4 1 21ZM12 7L6.8 16.7L12 14L17.2 16.7Z"/>
+  </symbol>
+  <symbol id="prusa" viewBox="0 0 24 24">
+    <path d="M5 15A8 8 0 0 1 16.31 3.69ZM19 9A8 8 0 0 1 7.69 20.31Z"/>
+  </symbol>
+  <symbol id="cura" viewBox="0 0 24 24">
+    <path fill-rule="evenodd" d="M8 1H23V16L16 23H1V8ZM18 5H11A6.5 6.5 0 0 0 11 18H18V14.5H11A3 3 0 0 1 11 8.5H18Z"/>
+  </symbol>
+</svg>
