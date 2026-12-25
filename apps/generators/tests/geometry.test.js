@@ -664,9 +664,10 @@ for (const hf of [true,false]) {
       }
       const xml=strFromU8(files['3D/3dmodel.model']);
       const parts=[...xml.matchAll(/<mesh>([\s\S]*?)<\/mesh>/g)];
-      const profile=JSON.parse(strFromU8(files['Metadata/project_settings.config']));
+      assert.equal(files['Metadata/project_settings.config'],undefined);
+      assert.doesNotMatch(xml,/BambuStudio/);
       assert.equal(parts.length,paint==='single'?1:2);
-      assert.deepEqual(profile.filament_colour,paint==='single'?['#FFFFFF']:['#FFFFFF','#2854BF']);
+      assert.deepEqual([...xml.matchAll(/displaycolor="(#[A-F0-9]{6})FF"/g)].map(m=>m[1]),paint==='single'?['#FFFFFF']:['#FFFFFF','#2854BF']);
       for (const [i,[,part]] of parts.entries()){
         const zs=[...part.matchAll(/ z="([^"]+)"/g)].map(m=>+m[1]);
         if (parts.length===2 && !palette.frame) assert(Math.abs((i?Math.min(...zs):Math.max(...zs))-palette.cut)<0.001);

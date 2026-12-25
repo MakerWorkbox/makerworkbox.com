@@ -28,7 +28,7 @@ Under **Filament colors**, choose a single color, the stacking lip or rim, the a
 2. Select **Open in slicer**. Choose **Prepare slicer links** to upload one project to the Cloudflare Worker. Anyone with the link can download it for five minutes without signing in.
 3. Select OrcaSlicer, Bambu Studio or Creality Print. Allow the browser to open the installed app. Check the printer, plate and filament settings.
 
-Use **Download 3MF** for PrusaSlicer or Cura, or if a link fails. Open the file as a project to retain compatible slicer settings. [PrusaSlicer restricts remote downloads](https://github.com/prusa3d/PrusaSlicer/blob/master/src/slic3r/GUI/Downloader.cpp) to specific hosts.
+Use **Download 3MF** for PrusaSlicer or Cura, or if a link fails. Import ordinary bins, labels and single baseplates as models to keep your active printer, filament and process presets. For multicolor parts, check the filament slots after import. Open stacked plates, multi-plate layouts and acrylic pause lids as projects to preserve their setup. [PrusaSlicer restricts remote downloads](https://github.com/prusa3d/PrusaSlicer/blob/master/src/slic3r/GUI/Downloader.cpp) to specific hosts.
 
 ## Design a stackable baseplate
 

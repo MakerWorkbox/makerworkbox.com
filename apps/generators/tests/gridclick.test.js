@@ -74,10 +74,15 @@ for (const [idx, ref] of read('tests/gridclick-reference.json').entries()) {
       const file = project(state, s, schema.printers, profiles, noop);
       const z = unzipSync(new Uint8Array(await file.arrayBuffer()));
       const config = strFromU8(z['Metadata/model_settings.config']);
-      const profile = JSON.parse(strFromU8(z['Metadata/project_settings.config']));
+      const profile = z['Metadata/project_settings.config'] && JSON.parse(strFromU8(z['Metadata/project_settings.config']));
       const model = strFromU8(z['3D/3dmodel.model']);
-      if (s.printer === 'h3c') assert.equal(profile.raft_first_layer_expansion, '0');
-      for (const [k, v] of Object.entries(ref.profile)) assert.deepEqual(profile[k], v, k);
+      if (s.original_part === 'body' && state.segments.length === 1) {
+        assert.equal(profile, undefined);
+        assert.doesNotMatch(model, /BambuStudio/);
+      } else {
+        if (s.printer === 'h3c') assert.equal(profile.raft_first_layer_expansion, '0');
+        for (const [k, v] of Object.entries(ref.profile)) assert.deepEqual(profile[k], v, k);
+      }
       assert.deepEqual(
         [...config.matchAll(/<metadata key="([^"]+)" value="([^"]*)"/g)].map((m) => ({
           key: m[1],

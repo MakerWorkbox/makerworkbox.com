@@ -158,7 +158,7 @@ test('named pockets are safe XML and separate files work even on a smaller bed',
   expect(unzipSync(zip[files[0]])['3D/3dmodel.model']).toBeDefined();
 });
 
-test('separate colored projects keep the queued printer when another printer is active', async ({
+test('separate colored bins keep the queued placement without selecting a slicer preset', async ({
   page,
 }) => {
   await page.goto('/#planner');
@@ -194,9 +194,8 @@ test('separate colored projects keep the queued printer when another printer is 
   await page.click('#separate-files');
   const files = unzipSync(readFileSync(await (await exportFile).path()));
   const project = unzipSync(files[Object.keys(files).find((key) => key.endsWith('.3mf'))]);
-  const profile = JSON.parse(strFromU8(project['Metadata/project_settings.config']));
-  expect(profile.printable_area).toContain('180x180');
-  expect(profile.nozzle_diameter).toEqual(['0.6']);
+  expect(project['Metadata/project_settings.config']).toBeUndefined();
+  expect(strFromU8(project['3D/3dmodel.model'])).toContain('1 90 90 0"');
 });
 
 test('return to a linked clear stacking case after reloading the planner', async ({ page }) => {

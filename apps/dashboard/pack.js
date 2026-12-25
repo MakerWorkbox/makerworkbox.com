@@ -307,8 +307,11 @@ export async function pack(
         '<Default Extension="config" ContentType="application/octet-stream"/></Types>',
       ),
     );
+  // A single plate with no layer-dependent features uses the slicer's active presets.
+  const project = plates.length > 1 || !!stackLayer;
   archive['3D/3dmodel.model'] = strToU8(
-    '<model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><metadata name="Application">BambuStudio-2.0.0.0</metadata><metadata name="BambuStudio:3mfVersion">1</metadata>' +
+    '<model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">' +
+      (project ? '<metadata name="Application">BambuStudio-2.0.0.0</metadata><metadata name="BambuStudio:3mfVersion">1</metadata>' : '') +
       [...credits].join('') +
       '<resources><basematerials id="1">' +
       bases +
@@ -319,7 +322,7 @@ export async function pack(
       '</build></model>',
   );
   archive['Metadata/model_settings.config'] = strToU8('<config>' + config + '<assemble/></config>');
-  archive['Metadata/project_settings.config'] = strToU8(
+  if (project) archive['Metadata/project_settings.config'] = strToU8(
     JSON.stringify({
       ...machine,
       layer_height: String(stackLayer || layer),

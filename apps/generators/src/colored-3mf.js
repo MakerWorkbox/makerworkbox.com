@@ -1,5 +1,4 @@
 import { zipSync, strToU8 } from './lib/fflate.js';
-import { customBed } from '../gridclick/bed.js';
 
 let module;
 // Capture just the ledge that ends at the top of the label pocket. Subtract
@@ -109,14 +108,6 @@ export async function colored3mf(bytes, palette, printer, preview) {
   });
   const width = printer?.width ?? 256,
     depth = printer?.depth ?? 256;
-  const profile = {
-    ...customBed(width, depth, printer),
-    filament_colour: colors,
-    filament_type: colors.map(() => 'PLA'),
-    filament_settings_id: colors.map(() => 'Generic PLA'),
-    filament_diameter: colors.map(() => '1.75'),
-    filament_is_support: colors.map(() => '0'),
-  };
   return zipSync(
     {
       '[Content_Types].xml': strToU8(
@@ -126,12 +117,11 @@ export async function colored3mf(bytes, palette, printer, preview) {
         '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="r1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>',
       ),
       '3D/3dmodel.model': strToU8(
-        `<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><metadata name="Application">BambuStudio-2.0.0.0</metadata><metadata name="BambuStudio:3mfVersion">1</metadata><resources><basematerials id="1">${materials}</basematerials>${objects}<object id="${id}" type="model"><components>${refs}</components></object></resources><build><item objectid="${id}" printable="1" transform="1 0 0 0 1 0 0 0 1 ${width / 2} ${depth / 2} 0"/></build></model>`,
+        `<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><resources><basematerials id="1">${materials}</basematerials>${objects}<object id="${id}" type="model"><components>${refs}</components></object></resources><build><item objectid="${id}" printable="1" transform="1 0 0 0 1 0 0 0 1 ${width / 2} ${depth / 2} 0"/></build></model>`,
       ),
       'Metadata/model_settings.config': strToU8(
         `<config><object id="${id}">${meta('name', 'Bin')}${meta('extruder', 1)}${parts}</object><plate>${meta('plater_id', 1)}<model_instance>${meta('object_id', id)}${meta('instance_id', 0)}${meta('identify_id', 1)}</model_instance></plate><assemble/></config>`,
       ),
-      'Metadata/project_settings.config': strToU8(JSON.stringify(profile)),
     },
     { level: 3 },
   );

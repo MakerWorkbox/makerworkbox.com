@@ -96,7 +96,8 @@ test('two-color shelf reaches the designer and print queue', async ({ page }, in
   const files = unzipSync(readFileSync(await (await event).path()));
   const config = strFromU8(files['Metadata/model_settings.config']);
   expect(config).toContain('key="extruder" value="2"');
-  expect(JSON.parse(strFromU8(files['Metadata/project_settings.config'])).filament_colour).toEqual([
+  expect(files['Metadata/project_settings.config']).toBeUndefined();
+  expect([...strFromU8(files['3D/3dmodel.model']).matchAll(/displaycolor="(#[A-F0-9]{6})FF"/g)].map(m => m[1])).toEqual([
     '#FFFFFF',
     '#2854BF',
   ]);

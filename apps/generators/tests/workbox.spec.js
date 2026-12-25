@@ -15,7 +15,7 @@ async function project(page) {
   expect(new Set(ids).size).toBe(ids.length);
   for (const [, id] of xml.matchAll(/objectid="(\d+)"/g)) expect(ids).toContain(id);
   expect(config.match(/<model_instance>/g).length).toBe(xml.match(/<item /g).length);
-  return { xml, config, settings: JSON.parse(strFromU8(files['Metadata/project_settings.config'])) };
+  return { xml, config, settings: files['Metadata/project_settings.config'] && JSON.parse(strFromU8(files['Metadata/project_settings.config'])) };
 }
 test('layout rejects overlaps, restores named designs, backs up and builds plates', async ({ page }) => {
   await page.goto('/#labels');
