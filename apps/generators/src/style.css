@@ -118,6 +118,14 @@ form {
   border-right: 1px solid var(--line);
   scrollbar-width: thin;
 }
+.model-source {
+  padding: 12px 20px 0;
+  overflow-wrap: anywhere;
+}
+.model-source a {
+  color: light-dark(#086651, #96dec5);
+  text-underline-offset: 2px;
+}
 section {
   padding: 15px 20px;
   border-bottom: 1px solid var(--line);

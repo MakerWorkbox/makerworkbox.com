@@ -168,6 +168,19 @@ test('compact navigation keeps every tool and theme accessible across rotations'
   await expect(page.getByRole('radio',{name:'Dark'})).toBeChecked()
 })
 
+test('case source links are separate from tool navigation', async ({ page }) => {
+  for (const [tool, repo] of [['cases', 'smkent/monoscad'], ['enclosures', 'hominoids/SBC_Case_Builder']]) {
+    await page.goto('/#home');
+    const card = page.locator('.case-card').filter({ has: page.locator(`a[href="#${tool}"]`) });
+    const source = card.getByRole('link', { name: 'github.com/' + repo });
+    await expect(source).toHaveAttribute('href', 'https://github.com/' + repo);
+    await expect(source).toHaveAttribute('target', '_blank');
+    await card.locator('h2').click();
+    const frame = page.frameLocator(`iframe[src^="/bins/${tool}/"]`);
+    await expect(frame.locator('.model-source a')).toHaveAttribute('href', 'https://github.com/' + repo);
+  }
+});
+
 test('home lists every toolbar tool once and opens the planner', async ({ page }, info) => {
   await page.goto('/');
   const logo = page.locator('main a[href="#cad"] img');
@@ -184,7 +197,7 @@ test('home lists every toolbar tool once and opens the planner', async ({ page }
     await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   }
   const hashes = selector => page.locator(selector).evaluateAll(links => links.map(link => link.hash));
-  expect(await hashes('main nav a')).toEqual(await hashes('header .rail a'));
+  expect(await hashes('main nav a[href^="#"]')).toEqual(await hashes('header .rail a'));
   for (const width of [1440, 820, 375, 320]) {
     await page.setViewportSize({ width, height: 812 });
     await page.emulateMedia({ colorScheme: width === 375 ? 'dark' : 'light' });
