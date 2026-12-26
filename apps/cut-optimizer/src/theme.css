@@ -148,7 +148,7 @@ td input[aria-label$="length"],td input[aria-label$="width"],td input[aria-label
   .row-editor thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
   .row-editor tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:14px;border-top:1px solid var(--line)}
   .row-editor td{display:block;border:0;padding:0}
-  .row-editor td[data-field]::before{content:attr(data-field);display:block;text-transform:capitalize;font-size:12px;color:var(--muted);margin-bottom:5px}
+  .row-editor td[data-field]::before{content:attr(data-field);display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
   .row-editor td:is([data-field="Name"],[data-field="Material"]){grid-column:span 2}
   .row-editor .row-number{grid-column:1/4;align-self:center;font-size:12px}
   .row-editor td:last-child{grid-column:4;grid-row:1;justify-self:end}
