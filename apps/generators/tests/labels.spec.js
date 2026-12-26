@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { unzipSync, strFromU8 } from 'fflate'
 import { readFileSync } from 'node:fs'
 async function more(page, name) {
-  await page.getByRole('button', {name:'More',exact:true}).click()
+  await page.getByRole('button', {name:'Actions',exact:true}).click()
   await page.getByRole('button', {name,exact:true}).click()
 }
 
@@ -234,9 +234,9 @@ test('quick edit protects concurrent changes and landscape keeps rows reachable'
   await expect(page.getByText('Another tab saved this').first()).toBeVisible()
 })
 
-test('More supports keyboard navigation and selection affects only visible labels', async ({page})=>{
+test('Actions supports keyboard navigation and selection affects only visible labels', async ({page})=>{
   await page.goto('/labels/')
-  const trigger = page.getByRole('button',{name:'More', exact:true})
+  const trigger = page.getByRole('button',{name:'Actions', exact:true})
   await trigger.press('Enter')
   await trigger.press('ArrowDown')
   const paste = page.getByRole('button',{name:'Paste labels'})
@@ -269,7 +269,7 @@ test.describe('touch navigation',()=>{
     const box = await first.boundingBox()
     expect(box.y + box.height).toBeLessThan(406)
     await expect(app.locator('html')).toHaveAttribute('data-theme',colorScheme)
-    await app.getByRole('button',{name:'More',exact:true}).tap()
+    await app.getByRole('button',{name:'Actions',exact:true}).tap()
     await app.getByRole('button',{name:'Help',exact:true}).tap()
     await expect(app.getByRole('dialog')).toBeVisible()
   })

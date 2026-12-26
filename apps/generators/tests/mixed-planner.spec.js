@@ -1,3 +1,4 @@
+import { chooseWorkspace } from './workspaces.js';
 import { readFileSync } from 'node:fs';
 import { unzipSync, strFromU8 } from 'fflate';
 import { test, expect } from '@playwright/test';
@@ -239,13 +240,13 @@ test('toolbar navigation follows the linked shell and prompts before replacing a
   await page.click('#add');
   await page.click('#return-case');
   await c.locator('#lid-style').selectOption('both');
-  await page.click('header a[href="#planner"]');
+  await chooseWorkspace(page, 'planner');
   await page.reload();
-  await page.click('header a[href="#cases"]');
+  await chooseWorkspace(page, 'cases');
   await expect(c.locator('#lid-style')).toHaveValue('both');
   await expect(c.locator('[name=width]')).toHaveValue('3');
   await c.locator('[name=width]').fill('5');
-  await page.click('header a[href="#planner"]');
+  await chooseWorkspace(page, 'planner');
   const prompts = [];
   page.on('dialog', async (dialog) => {
     prompts.push(dialog.message());
@@ -310,7 +311,7 @@ test('linked case edits stay out of planner undo and same-size replacements requ
   await expect(page.locator('#high')).toHaveValue('4');
   await page.click('#return-case');
   await frame.locator('#lid-style').selectOption('both');
-  await page.click('header a[href="#planner"]');
+  await chooseWorkspace(page, 'planner');
   await page.click('#plan-undo');
   await expect(page.locator('#case-grid .tile')).toHaveCount(0);
   await page.click('#plan-redo');
@@ -324,7 +325,7 @@ test('linked case edits stay out of planner undo and same-size replacements requ
     return new URLSearchParams(plan.caseQuery).get('stack');
   });
   expect(linked).toBe('true');
-  await page.click('header a[href="#cases"]');
+  await chooseWorkspace(page, 'cases');
   await expect(frame.locator('#interior-note')).toContainText('another case');
   await expect(frame.locator('#queue-case')).toBeHidden();
 });

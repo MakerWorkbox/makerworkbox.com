@@ -90,7 +90,9 @@ html[data-theme] body .library input[type=checkbox]:is(:checked,:not(:checked)){
   .plate-actions{width:100%}
   .plate-actions button{flex:auto}
   .planner-header button,.library-actions button{min-height:42px;font-size:13px;padding-inline:8px}
-  .library{padding:12px}
+  .library{height:auto;min-height:0;padding:10px 12px}
+  .library ul[aria-describedby="selection-guide"]{flex:none;max-height:calc(3 * 50px + 2 * 4px)}
+  .planner .label-preview,.planner .label-view{flex:none;min-height:0;height:clamp(190px,30dvh,320px)}
   .library-actions{margin-bottom:8px}
   .library input[placeholder]{font-size:16px;min-width:0}
   #label-actions button{min-height:44px}

@@ -2,12 +2,17 @@
 
 [Maker Workbox SCAD](https://github.com/MakerWorkbox/makerworkbox-scad) is a public Git submodule at `apps/cad/source`. The editor and engine use AGPL-3.0-or-later. The About page links to the matching source revision.
 
+## Browser editors
+
+Use [SCAD Editor](https://makerworkbox.com/#cad) to edit a source file or customize a sample with the shared Rust editor. Changes stay in the current tab until you download the source. A worker renders the model and handles export. Select **Classic editor** for multi-file projects, libraries and the full embedding API. Use [the classic workspace](https://makerworkbox.com/?editor=classic#cad) if WebGPU is unavailable.
+
 ## Build on Windows
 
 Install PowerShell 7, Node.js 24.2 or later, Rust, and the [Visual Studio and WebAssembly prerequisites](https://github.com/MakerWorkbox/makerworkbox-scad/blob/main/docs/building.md). Run these commands from the Maker Workbox root.
 
 ```powershell
 rustup target add wasm32-unknown-unknown
+cargo install --locked wasm-bindgen-cli --version 0.2.130 --bin wasm-bindgen
 npm run setup
 npm run build
 ```

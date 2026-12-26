@@ -16,6 +16,12 @@ cpSync('apps/labels/app/dist', 'dist/labels', { recursive: true });
 cpSync('apps/cut-optimizer/dist', 'dist/cut-optimizer', { recursive: true });
 cpSync('apps/cad/dist/app', 'dist/cad', { recursive: true });
 prepareExamples('dist/cad/assets');
+cpSync('apps/cad/source/wasm/dist/editor', 'dist/cad/editor', {recursive:true});
+const editor = 'dist/cad/editor/index.html';
+const {commit} = JSON.parse(readFileSync('apps/cad/dist/version.json','utf8'));
+writeFileSync(editor, readFileSync(editor,'utf8').replace('github.com/MakerWorkbox/makerworkbox-scad"', 'github.com/MakerWorkbox/makerworkbox-scad/tree/' + commit + '"'));
+cpSync('apps/dashboard/shell/dist/pkg','dist/shell',{recursive:true});
+for (const name of ['shell.js','shell.css']) cpSync('apps/dashboard/'+name,'dist/'+name);
 packageBoards();
 
 

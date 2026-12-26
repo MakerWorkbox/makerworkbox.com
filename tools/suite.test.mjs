@@ -26,6 +26,12 @@ test('all dashboard destinations and bundled assets resolve locally', () => {
   const link = execFileSync('git', ['ls-files', '--stage', 'apps/cad/source'], { encoding: 'utf8' });
   const pin = link.match(/^160000 ([a-f0-9]{40}) /)?.[1];
   assert.ok(pin, 'SCAD must be a pinned Git submodule');
+  const rustEditor = readFileSync('dist/cad/editor/index.html', 'utf8');
+  assert.ok(rustEditor.includes('makerworkbox-scad/tree/' + pin));
+  for (const file of ['cad/editor/workbox_web_bg.wasm', 'shell/makerworkbox_shell_bg.wasm']) {
+    assert.equal(readFileSync('dist/' + file).readUInt32BE(0), 0x0061736d);
+  }
+  assert.match(readFileSync('dist/cad/editor/licenses.txt', 'utf8'), /GNU AFFERO GENERAL PUBLIC LICENSE/);
   assert.equal(JSON.parse(readFileSync('apps/cad/dist/version.json')).commit, pin);
   assert.ok(!existsSync('dist/cad/source.zip'));
   assert.ok(readFileSync('dist/bins/about.html','utf8').includes('https://github.com/MakerWorkbox/makerworkbox-scad/tree/' + pin));

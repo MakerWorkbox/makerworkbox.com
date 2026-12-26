@@ -1,16 +1,16 @@
 // Dashboard only. Opens models in the SCAD editor and puts its models into the print queue.
 (() => {
   const address = '/cad/';
-  let editor;
+  const editors = new Set();
   // Models that the editor has not confirmed. A frame that loads again would lose them.
   const waiting = new Map();
-  const send = (message) => editor?.postMessage(message, location.origin);
   function sendTheme() {
-    if (!editor) return;
     const theme = document.documentElement.dataset.theme;
     // The viewport samples CSS colors before React applies the new document theme.
-    editor.document.documentElement.dataset.theme = theme;
-    send({ type: 'theme', theme });
+    for (const editor of editors) {
+      editor.document.documentElement.dataset.theme = theme;
+      editor.postMessage({ type: 'theme', theme },location.origin);
+    }
   }
   new MutationObserver(sendTheme).observe(document.documentElement, { attributeFilter: ['data-theme'] });
 
@@ -20,19 +20,22 @@
     );
     if (!isEditor || origin !== location.origin || data?.source !== 'makerworkbox-scad') return;
     if (data.type === 'ready') {
-      editor = source;
+      editors.add(source);
       document.querySelector('#scad-templates button:nth-child(2)').disabled = false;
       sendTheme();
-      send({
+      source.postMessage({
         type: 'actions',
         actions: [{ action: 'queue', label: 'Add to print queue', format: 'stl' }],
+      }, location.origin);
+      waiting.forEach(({ message, target }) => {
+        if (target === source) source.postMessage(message,location.origin);
       });
-      waiting.forEach(({ message }) => send(message));
     } else if (data.type === 'reply' && waiting.has(data.id)) {
       const pending = waiting.get(data.id);
+      if (pending.target !== source) return;
       waiting.delete(data.id);
-      if (data.ok) window.acceptTemplate(pending);
-      if (!data.ok) alert('The SCAD editor could not open the model. ' + data.error);
+      if (data.ok && !pending.local) window.acceptTemplate(pending);
+      if (!data.ok) alert(data.error || 'The SCAD editor could not open the model.');
     } else if (data.type === 'action' && data.action === 'queue') {
       const { make3mf } = await import('/bins/three-mf.js');
       // The editor returns the main filename even if the project has been renamed.
@@ -42,6 +45,28 @@
       window.enqueuePrint({ name: data.project || data.name, blob, kind: 'bin' });
     }
   });
+
+  const importPanel = document.querySelector('#model-import');
+  const filePicker = importPanel.querySelector('input');
+  importPanel.querySelector('button').onclick = () => filePicker.click();
+  filePicker.onchange = async () => {
+    const [file] = filePicker.files;
+    filePicker.value = '';
+    if (!file) return;
+    const note = importPanel.querySelector('span');
+    note.textContent = '';
+    try {
+      if (!/\.scad$/i.test(file.name) || file.size > 1000000) throw Error('Choose a .scad file up to 1 MB.');
+      const text = await file.text();
+      const id = crypto.randomUUID();
+      const message = {type: 'open', id, main: file.name, files: {[file.name]: text}};
+      const target = window.selectEditor(false);
+      waiting.set(id,{message,target,local:true});
+      if(editors.has(target)) target.postMessage(message,location.origin);
+    } catch (error) {
+      note.textContent = error.message;
+    }
+  };
 
   // The library stays as it is. The main file has the settings and the call that makes the model, so
   // that both can be changed. `library` is the path of a file in `files`. Fonts among the files can be
@@ -73,8 +98,9 @@
     ].join('\n');
     const id = crypto.randomUUID();
     const message = { type: 'open', id, name, main, files: { ...files, [main]: source } };
-    waiting.set(id, { message, name, template });
-    window.openTool('#cad');
-    send(message);
+    // Generated models include libraries and fonts. Use the persistent project editor.
+    const target = window.selectEditor(true);
+    waiting.set(id, { message, name, template, target });
+    if (editors.has(target)) target.postMessage(message,location.origin);
   };
 })();

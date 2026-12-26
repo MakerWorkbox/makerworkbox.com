@@ -56,13 +56,14 @@ test('compass supports orbit, axis snap, opposite view, projection, shading and 
 });
 
 test('SCAD compass changes the native projection and edge settings', async ({ page }) => {
-  await page.goto('/#cad');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?editor=classic#cad');
   const frame = page.frameLocator('iframe[title="SCAD editor"]');
   const btn = (name) => frame.getByRole('button', { name, exact: true });
   await btn('View options').click();
   await btn('Isometric').click();
-  await expect(btn('Show perspective')).toBeVisible();
   await btn('View options').click();
+  await expect(btn('Isometric')).toHaveAttribute('aria-pressed', 'true');
   await btn('Wireframe').click();
   await btn('View options').click();
   await expect(btn('Wireframe')).toHaveAttribute('aria-pressed', 'true');

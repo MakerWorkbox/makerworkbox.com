@@ -178,7 +178,6 @@
   justify-content: flex-end;
 }
 .rail [href='#cases'] { --tint: #f4cddf; }
-@media (max-width: 400px) { .rail a {font-size: 9px;} }
 @media (min-width: 851px) and (max-width: 975px) { .rail svg {display:none;} }
 .rail [href='#planner'] {
   --tint: #d6cef9;

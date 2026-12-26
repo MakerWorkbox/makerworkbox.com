@@ -1,3 +1,4 @@
+import { chooseWorkspace } from './workspaces.js';
 import { test, expect } from '@playwright/test';
 
 const editor = (page) => page.frameLocator('iframe[title="SCAD editor"]');
@@ -7,7 +8,7 @@ const size = async (page) =>
 const source = (page) => editor(page).locator('.cm-content').innerText();
 
 test('the SCAD editor follows the theme and puts models into the print queue', async ({ page }) => {
-  await page.goto('/#cad');
+  await page.goto('/?editor=classic#cad');
   const cad = editor(page);
   await expect(cad.locator('.cm-content')).toBeVisible({ timeout: 20000 });
   await page.getByRole('radio', { name: 'Dark' }).click();
@@ -45,7 +46,7 @@ for (const [hash, title, call] of [
   });
 
 test('every model that is sent reaches the editor', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?editor=classic');
   await page.evaluate(() => {
     const model = (name, size) => ({
       name,
@@ -82,7 +83,7 @@ test('every model that is sent reaches the editor', async ({ page }) => {
 });
 
 test('baseplates and labels can be changed in the SCAD editor', async ({ page }) => {
-  await page.goto('/#gridclick');
+  await page.goto('/?editor=classic#gridclick');
   await page
     .frameLocator('iframe[src="/gridclick/"]')
     .getByRole('button', { name: 'Edit in SCAD' })
@@ -98,12 +99,12 @@ test('baseplates and labels can be changed in the SCAD editor', async ({ page })
     .click();
   await expect.poll(async () => (await size(page))[2], { timeout: 30000 }).toBeCloseTo(12.4, 1);
 
-  await page.locator('header [href="#labels"]').click();
+  await chooseWorkspace(page, 'labels');
   const labels = page.frameLocator('iframe[title="Labels"]');
   await labels.getByRole('button', { name: 'Edit label', exact: true }).click();
   await labels.locator('#nl-surface').selectOption('emboss');
   await labels.getByRole('button', { name: 'Save changes' }).click();
-  await labels.getByRole('button', { name: 'More', exact: true }).click();
+  await labels.getByRole('button', { name: 'Actions', exact: true }).click();
   await labels.getByRole('button', { name: 'Edit label in SCAD' }).click();
   await expect.poll(() => source(page)).toContain('include <Cullenect.scad>');
   await expect.poll(async () => (await size(page))[1], { timeout: 30000 }).toBe(11);
@@ -113,15 +114,15 @@ test('baseplates and labels can be changed in the SCAD editor', async ({ page })
   // Plates for the AMS have flush labels, whatever the label itself says.
   const surface = async () => /label_surface = (\d)/i.exec(await source(page))?.[1];
   expect(await surface()).toBe('2');
-  await page.locator('header [href="#labels"]').click();
+  await chooseWorkspace(page, 'labels');
   await labels.getByLabel('Print surface').selectOption('');
-  await labels.getByRole('button', { name: 'More', exact: true }).click();
+  await labels.getByRole('button', { name: 'Actions', exact: true }).click();
   await labels.getByRole('button', { name: 'Edit label in SCAD' }).click();
   await expect.poll(surface).toBe('0');
 });
 
 test('a clear case lid keeps its window geometry and dimensions in SCAD', async ({ page }) => {
-  await page.goto('/#cases');
+  await page.goto('/?editor=classic#cases');
   const tool = page.frameLocator('iframe[title=Cases]');
   await tool.locator('#lid-style').selectOption('window');
   await tool.getByRole('button', { name: 'Lid', exact: true }).click();
@@ -137,7 +138,7 @@ test('a clear case lid keeps its window geometry and dimensions in SCAD', async 
 });
 
 test('SCAD card and toolbar share a themed editor on phones and desktop', async ({ page }, info) => {
-  await page.goto('/');
+  await page.goto('/?editor=classic');
   await page.locator('main a[href="#cad"]').click();
   const cad = editor(page);
   await expect(cad.locator('.cm-content')).toBeVisible({ timeout: 20000 });
@@ -171,7 +172,7 @@ test('SCAD card and toolbar share a themed editor on phones and desktop', async 
 });
 
 test('edit template as a copy without replacing the original generator', async ({ page }) => {
-  await page.goto('/#bins');
+  await page.goto('/?editor=classic#bins');
   const bins = page.frameLocator('iframe[title=Bins]');
   await bins.locator('#width').fill('3');
   await bins.getByRole('button', { name: 'Edit in SCAD' }).click();
@@ -182,15 +183,15 @@ test('edit template as a copy without replacing the original generator', async (
   const draft = page.frameLocator('#scad-draft');
   await expect(draft.locator('#width')).toHaveValue('3');
   await draft.locator('#width').fill('4');
-  await page.locator('header a[href="#bins"]').click();
+  await chooseWorkspace(page, 'bins');
   await expect(bins.locator('#width')).toHaveValue('3');
-  await page.locator('header a[href="#cad"]').click();
+  await chooseWorkspace(page, 'cad');
   await expect(draft.locator('#width')).toHaveValue('4');
   await draft.getByRole('button', { name: 'Open copy in SCAD' }).click();
   await expect.poll(async () => (await size(page))[0], { timeout: 20000 }).toBeCloseTo(167.5, 0);
-  await page.locator('header a[href="#bins"]').click();
+  await chooseWorkspace(page, 'bins');
   await expect(bins.locator('#width')).toHaveValue('3');
-  await page.locator('header a[href="#cad"]').click();
+  await chooseWorkspace(page, 'cad');
   await templates.click();
   await page.locator('#scad-picker').getByRole('button', { name: 'Labels' }).click();
   await expect(draft.getByRole('button', { name: 'Open copy in SCAD' })).toBeVisible();
@@ -204,7 +205,7 @@ test('edit template as a copy without replacing the original generator', async (
 
 test('built-in example exposes working controls on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto('/#cad');
+  await page.goto('/?editor=classic#cad');
   const cad = editor(page);
   await expect(cad.locator('.cm-content')).toBeVisible();
   await page.locator('#scad-templates').getByText('Examples…').click();
@@ -219,7 +220,7 @@ test('built-in example exposes working controls on a phone', async ({ page }) =>
 });
 
 test('copy a tool pocket to SCAD without changing the planner',async({page})=>{
-  await page.goto('/#planner');
+  await page.goto('/?editor=classic#planner');
   await page.click('#add-tool');
   await page.fill('[name=title]','Driver');
   await page.check('[name=grips]');
@@ -229,6 +230,6 @@ test('copy a tool pocket to SCAD without changing the planner',async({page})=>{
   await expect.poll(async()=> (await size(page))[1]).toBeCloseTo(83.5,1);
   await expect(editor(page).locator('.log')).not.toContainText(/WARNING|ERROR/);
   await expect(editor(page).getByRole('treeitem',{name:'difference'}).first()).toBeVisible();
-  await page.click('header a[href="#planner"]');
+  await chooseWorkspace(page, 'planner');
   await expect(page.locator('.tool-tile')).toContainText('Driver');
 });
