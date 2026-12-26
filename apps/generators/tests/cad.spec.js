@@ -103,7 +103,7 @@ test('baseplates and labels can be changed in the SCAD editor', async ({ page })
   await labels.getByRole('button', { name: 'Edit label', exact: true }).click();
   await labels.locator('#nl-surface').selectOption('emboss');
   await labels.getByRole('button', { name: 'Save changes' }).click();
-  await labels.getByRole('button', { name: 'More', exact: true }).click();
+  await labels.getByRole('button', { name: 'Actions', exact: true }).click();
   await labels.getByRole('button', { name: 'Edit label in SCAD' }).click();
   await expect.poll(() => source(page)).toContain('include <Cullenect.scad>');
   await expect.poll(async () => (await size(page))[1], { timeout: 30000 }).toBe(11);
@@ -115,7 +115,7 @@ test('baseplates and labels can be changed in the SCAD editor', async ({ page })
   expect(await surface()).toBe('2');
   await page.locator('header [href="#labels"]').click();
   await labels.getByLabel('Print surface').selectOption('');
-  await labels.getByRole('button', { name: 'More', exact: true }).click();
+  await labels.getByRole('button', { name: 'Actions', exact: true }).click();
   await labels.getByRole('button', { name: 'Edit label in SCAD' }).click();
   await expect.poll(surface).toBe('0');
 });
