@@ -1,3 +1,4 @@
+import { chooseWorkspace } from './workspaces.js';
 import { test, expect } from '@playwright/test';
 
 const printer = {
@@ -274,7 +275,7 @@ test('typing in a label dialog keeps focus while the planner updates', async ({ 
 test('a low build height warns on the actual mesh and prevents queue export', async ({ page }) => {
   await page.goto('/');
   await use(page, { ...printer, height: 40 });
-  await page.click('header a[href="#storehouse"]');
+  await chooseWorkspace(page, 'storehouse');
   const bin = page.frameLocator('iframe[title="Storehouse"]');
   await expect(bin.locator('#height-warning')).toContainText('40 mm', { timeout: 15000 });
   await bin.getByText('+ Queue', { exact: true }).click();

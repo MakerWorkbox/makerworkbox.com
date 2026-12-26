@@ -1,3 +1,4 @@
+import { chooseWorkspace } from './workspaces.js';
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { unzipSync, strFromU8 } from 'fflate';
@@ -14,7 +15,7 @@ test('SBC cases keep their settings across tools, queue a finished lid and reope
   await tool.locator('[name=rise]').fill('12');
   await tool.locator('[name=side]').selectOption('right');
   await page.locator('.brand').click();
-  await page.locator('.rail a[href="#enclosures"]').click();
+  await chooseWorkspace(page, 'enclosures');
   await expect(tool.locator('#measure')).toContainText('28 mm', { timeout: 18000 });
   await tool.locator('#queue').click();
   await expect(page.locator('#wb-body strong')).toContainText('Raspberry Pi Zero 2 W · Lid only');
@@ -28,7 +29,7 @@ test('SBC cases keep their settings across tools, queue a finished lid and reope
   await page.locator('#workbox').click();
   page.once('dialog', (dialog) => dialog.accept());
   await page.locator('#recent').getByRole('button', { name: 'Open' }).click();
-  await page.locator('.rail a[href="#enclosures"]').click();
+  await chooseWorkspace(page, 'enclosures');
   await expect(tool.locator('#board')).toHaveValue('rpizero2w');
   await expect(tool.locator('[name=side]')).toHaveValue('right');
   await expect(tool.locator('[name=rise]')).toHaveValue('12');
@@ -47,8 +48,11 @@ test('stack heights and port openings reach an editable SCAD project', async ({ 
   await page.getByRole('button', { name: 'Board enclosures' }).click();
   const draft = page.frameLocator('#scad-draft');
   await expect(draft.locator('#queue')).toBeHidden();
+  await expect(draft.locator('#status')).toContainText('Ready', {timeout:20000});
   await draft.locator('#add').click();
+  await expect(draft.locator('fieldset')).toHaveCount(1);
   await draft.locator('#add').click();
+  await expect(draft.locator('fieldset')).toHaveCount(2);
   const layer = draft.locator('fieldset').last();
   await layer.locator('[name=side]').selectOption('left');
   await layer.locator('[name=across]').fill('2');

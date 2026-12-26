@@ -64,15 +64,15 @@ Select **Save offline** on the home page while connected. Wait for confirmation 
 
 ## Edit a model in SCAD
 
-Use **SCAD > Examples** to open a built-in model. Edit it with **Parameters** or change its code.
+Open [SCAD Editor](https://makerworkbox.com/#cad) from the workspace picker. Select **Examples** to open a model, then change its code or adjust **Parameters**. In the Rust editor, select **Save .scad** before closing the tab. The download includes the current parameter values.
 
 Open **SCAD > Templates** to start with a generator or reopen recent settings from this session. Select **Open copy in SCAD** to create a separate project. Use **Return to SCAD** and **Resume draft** to switch without losing your edits. Changes to the code and parameters stay in the editor.
 
-1. Select **Edit in SCAD** in a bin designer, Baseplates, or a printable part in Cases, or **More > Edit label in SCAD** in Labels. For a new model, open **SCAD**.
+1. Select **Edit in SCAD** in a bin designer, Baseplates, or a printable part in Cases, or **Actions > Edit label in SCAD** in Labels. For a new model, open **SCAD**.
 2. Change the parameters, the code, or the model in the 3D view.
 3. Select **Export > Add to print queue**, or export a file.
 
-The editor keeps its projects in this browser. They are not part of saved projects, shared links or JSON backups. Edits do not go back to the designer.
+Generated projects open in the classic editor so their libraries and fonts stay together. The classic editor stores projects in this browser, separately from saved projects, shared links and JSON backups. Select **Rust editor** to return to your single-file document on a WebGPU browser. Edits in either editor leave the original design unchanged.
 
 ### Watch an agent edit a SCAD model
 
@@ -81,7 +81,7 @@ The editor keeps its projects in this browser. They are not part of saved projec
 3. Choose **Connect an AI assistant**. Copy the command for Codex or Claude Code and run it for the same project folder.
 4. Ask the agent to save changes to the open file. The editor watches that folder and refreshes the 3D view. Ask for an MCP `screenshot` to see a still image in chat.
 
-This workflow uses a local folder. The browser editor keeps a separate project library.
+This workflow uses a local folder. The classic browser editor keeps a separate project library.
 
 ## Run locally
 
@@ -89,6 +89,7 @@ On Windows, install PowerShell 7, Node.js 24.2 or later with npm, Rust with Carg
 
 ```powershell
 rustup target add wasm32-unknown-unknown
+cargo install --locked wasm-bindgen-cli --version 0.2.130 --bin wasm-bindgen
 npm run setup
 npm run build
 npm run check

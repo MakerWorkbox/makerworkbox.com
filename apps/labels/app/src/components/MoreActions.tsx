@@ -32,7 +32,7 @@ export function MoreActions({children}: {children: ReactNode}) {
     }}>
     <button ref={trigger} className="rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm text-slate-200"
       aria-expanded={open} aria-controls="label-actions" onClick={()=>setOpen(!open)}>
-      More <span aria-hidden="true">⌄</span>
+      Actions <span aria-hidden="true">⌄</span>
     </button>
     <div id="label-actions" role="group" aria-label="More label actions" hidden={!open}
       onClickCapture={e => { if ((e.target as Element).closest('button:enabled')) close() }}>

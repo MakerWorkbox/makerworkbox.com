@@ -64,11 +64,21 @@ main svg, main img { display:block; object-fit:contain; min-width:0 }
 
 }
 @media(max-width:1100px){.brand span{display:none}.rail a{padding:0 7px;gap:5px}header nav{gap:6px}}
+#more-tools,#tool-overflow[hidden]{display:none}
 @media(max-width:850px){
   :root{--bar:46px;--dock:calc(60px + env(safe-area-inset-bottom))}
   .brand span{display:inline}
   .rail{position:fixed;inset:auto 0 0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);height:var(--dock);padding:4px 3px calc(4px + env(safe-area-inset-bottom));border:0;border-radius:0;gap:2px}
-  .rail a{flex-direction:column;gap:3px;font-size:clamp(10px,2.85vw,12px);height:52px;padding:0}
+  #more-tools{display:flex;align-items:center;justify-content:center;border:0;border-radius:9px;background:none;color:#e1eeea;font:600 12px system-ui}
+  .rail>a,#more-tools{flex-direction:column;gap:3px;font-size:12px;height:52px;padding:0}
+  .rail:has(#tool-overflow [aria-current]) #more-tools,#more-tools[aria-expanded=true],#more-tools:has(+ :popover-open){color:#102a2a;background:#b6efcc}
+  #tool-overflow{position:fixed;inset:auto 8px calc(var(--dock) + 6px) auto;margin:0;padding:8px;border:1px solid #43635f;border-radius:14px;background:#091f20;color:white;box-shadow:0 8px 26px #0004;max-height:calc(100dvh - var(--dock) - 16px);overflow:auto;overscroll-behavior:contain}
+  #tool-overflow a{justify-content:flex-start;gap:12px;padding:0 12px;min-height:46px;font-size:15px}
+  #tool-overflow a span{display:inline}
+  #tool-overflow a::after{content:none}
+  #tool-overflow .theme-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 8px 0;margin-top:4px;border-top:1px solid #43635f;font:600 14px system-ui}
+  #tool-overflow .appearance{--slot:44px}
+  #tool-overflow label{height:44px}
   .rail a span{display:none}
   .rail a::after{content:attr(data-short)}
   .rail svg{width:21px;height:21px}
@@ -135,6 +145,7 @@ main .community { margin-top:32px; border-top:1px solid #839b932f; padding-top:2
 <nav id="tools" aria-label="Maker Workbox">
 <a class="brand" href="#home" aria-label="Maker Workbox home">
 <img src="/mark.svg" width="30" height="30" alt=""><span>Maker Workbox</span></a>
+<button hidden id="workspace" popovertarget="workspace-menu" aria-label="Switch workspace"><i></i><span>Home</span></button>
 <div class="rail">
 <a aria-label="Planner" data-short="Planner" href="#planner"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="3"/><path d="M9 3v18M9 11h13M16 11v10"/></svg><span>Planner</span></a>
 <a aria-label="Baseplates" data-short="Plates" href="#gridclick" data-app="/gridclick/">
@@ -153,6 +164,9 @@ main .community { margin-top:32px; border-top:1px solid #839b932f; padding-top:2
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v16H2zM2 10h20M14 10v10M8 4v6"/></svg><span>Cut optimizer</span></a>
 <a aria-label="SCAD editor" data-short="SCAD" href="#cad" data-app="/cad/?embed=site">
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></svg><span>SCAD</span></a>
+<button type="button" id="more-tools" popovertarget="tool-overflow" aria-label="More tools and theme">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h.1M12 12h.1M20 12h.1" stroke-width="4"/></svg>More</button>
+<div id="tool-overflow" popover><div class="theme-row">Theme</div></div>
 </div>
 <a class="info" href="#about" data-app="/bins/about.html" aria-label="About" title="About"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.2"/></svg></a>
 </nav>
@@ -180,8 +194,16 @@ main .community { margin-top:32px; border-top:1px solid #839b932f; padding-top:2
   </label>
 </div>
 </header>
+<template id="home-icon"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v11h-7v-7h-4v7H3z"/></svg></template>
+<div id="workspace-menu" popover hidden>
+<input type="search" aria-label="Search workspaces and models" placeholder="Search workspaces and models">
+<section></section>
+</div>
 <main>
 <div class="intro"><h1>What are you making?</h1>
+<div id="model-import" hidden>
+<button type="button">Open SCAD file…</button><input type="file" accept=".scad" hidden>
+<span role="status"></span></div>
 <div class="wb-start"><button disabled data-panel="projects">Saved projects</button><button disabled data-panel="queue">Print queue</button><button id="offline">Save offline</button></div><small id="offline-note" role="status"></small>
 </div>
 <nav aria-label="Choose a tool">
@@ -255,7 +277,69 @@ document.addEventListener('keydown', e => {
 });
 const home = document.querySelector('main');
 const links = [...document.querySelectorAll('header a[href^="#"]')];
+// Keep one set of links and theme radios across rotations and window resizes.
+const compact = matchMedia('(max-width:850px)');
+const rail = document.querySelector('.rail');
+const overflow = document.querySelector('#tool-overflow');
+const moreTools = document.querySelector('#more-tools');
+const secondary = [...rail.querySelectorAll('a')].slice(4);
+const theme = document.querySelector('#workbox-theme');
+const nativePopover = typeof overflow.hidePopover === 'function';
+function closeTools() {
+  if (nativePopover) {
+    if (overflow.matches(':popover-open')) overflow.hidePopover();
+  } else {
+    overflow.hidden = true;
+    moreTools.setAttribute('aria-expanded', 'false');
+  }
+}
+if (!nativePopover) {
+  closeTools();
+  moreTools.setAttribute('aria-controls', overflow.id);
+  moreTools.addEventListener('click', () => {
+    overflow.hidden = !overflow.hidden;
+    moreTools.setAttribute('aria-expanded', String(!overflow.hidden));
+  });
+  document.addEventListener('click', e => {
+    if (!overflow.contains(e.target) && !moreTools.contains(e.target)) closeTools();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !overflow.hidden) {
+      closeTools();
+      moreTools.focus();
+    }
+  });
+}
+function arrangeTools() {
+  if (compact.matches) {
+    overflow.prepend(...secondary);
+    overflow.querySelector('.theme-row').append(theme);
+  } else {
+    closeTools();
+    moreTools.before(...secondary);
+    document.querySelector('#workbox').after(theme);
+  }
+}
+compact.addEventListener('change', arrangeTools);
+arrangeTools();
+overflow.addEventListener('click', event => {
+  if (event.target.closest('a')) closeTools();
+});
+const cadLink = links.find(link => link.hash === '#cad');
+const projectEditor = cadLink.dataset.app;
+const rustEditor = '/cad/editor/?embed=site';
+const dualEditors = navigator.gpu && new URLSearchParams(location.search).get('editor') !== 'classic';
+if (dualEditors) cadLink.dataset.app = rustEditor;
 const frames = new Map();
+const editorSwitch = document.createElement('button');
+editorSwitch.type = 'button';
+editorSwitch.hidden = true;
+document.querySelector('#scad-templates').append(editorSwitch);
+window.selectEditor = project => {
+  cadLink.dataset.app = project || !dualEditors ? projectEditor : rustEditor;
+  return window.openTool('#cad');
+};
+editorSwitch.onclick = () => window.selectEditor(cadLink.dataset.app === rustEditor);
 window.openTool = (hash, query) => {
   const url = links.find(link => link.hash === hash)?.dataset.app;
   if (!url) return;
@@ -282,6 +366,15 @@ function switchTool() {
       const frame = document.createElement('iframe');
       frame.title = ({ '#bins': 'Bins', '#storehouse': 'Storehouse' })[active.hash] || title;
       const linked = hash === '#cases' && window.linkedCaseQuery?.();
+      if (url === rustEditor) {
+        frame.addEventListener('load', () => {
+          // Keep the current document alive if the user opens the full project editor.
+          frame.contentDocument?.querySelector('#classic')?.addEventListener('click',event=>{
+            event.preventDefault();
+            window.selectEditor(true);
+          });
+        });
+      }
       frame.src = linked ? url + '?' + linked : url;
       frame.allow = 'fullscreen; clipboard-write';
       frames.set(url, frame);
@@ -289,6 +382,15 @@ function switchTool() {
     }
   }
   for (const [src, frame] of frames) frame.inert = src !== url;
+  document.querySelector('#model-import').hidden = hash !== '#customizer' || !dualEditors;
+  for (const src of [projectEditor,rustEditor]) {
+    const frame = frames.get(src);
+    if (!frame) continue;
+    frame.toggleAttribute('data-current-editor', src === cadLink.dataset.app);
+    frame.title = src === cadLink.dataset.app ? 'SCAD editor' : 'Inactive editor';
+  }
+  editorSwitch.hidden = !dualEditors || cadLink.dataset.app === rustEditor;
+  editorSwitch.textContent = 'Rust editor';
   window.routeTemplates();
 }
 // Child tools detect planner and queue support when their scripts start. Wait for
@@ -302,5 +404,7 @@ window.addEventListener('DOMContentLoaded', () => {
 <link rel="stylesheet" href="/planner/planner.css">
 <script src="/handoff.js"></script>
 <script type="module" src="/workbox.js"></script>
+<link rel="stylesheet" href="/shell.css">
+<script type="module" src="/shell.js"></script>
 </body>
 </html>
