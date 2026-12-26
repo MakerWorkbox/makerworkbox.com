@@ -9,7 +9,7 @@ const showPlanner = labelButton($('#case-planner'), () => ({
   system: 'hf', units: Number($('[name=units]').value), texts: [], count: sockets,
 }));
 const defaultProfile = profiles[$('[name=profile]').value];
-const defaults = { ...defaultProfile, wall: 0.8, floorThickness: 1.2, reinforcement: 0.8 };
+const defaults = { ...defaultProfile, wall: 1.2, floorThickness: 1.2, reinforcement: 0.8 };
 for (const [key, title, min, max] of [
   ['height', 'Body height', 20, 105],
   ['wall', 'Walls and dividers', 0.8, 2.4],

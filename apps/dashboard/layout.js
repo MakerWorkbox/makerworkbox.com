@@ -429,7 +429,7 @@ export function layout({ body, close, note, open }) {
         e.target.value = plan.profile;
         return;
       }
-      loadLayout(profile === 'gf' ? fresh() : { ...fresh(), profile, width: 10, depth: 4, options: { ...defaults, hfWall: 0.8 } }, true);
+      loadLayout(profile === 'gf' ? fresh() : { ...fresh(), profile, width: 10, depth: 4, options: { ...defaults, hfWall: 1.2 } }, true);
       open('layout');
     } else {
       loadLayout({ ...plan, profile }, true);

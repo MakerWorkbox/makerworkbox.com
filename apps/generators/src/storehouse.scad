@@ -1,5 +1,5 @@
 // Storehouse replacement bin. XY dimensions refer to the base before beveling.
-w=37.2; d=52.7; h=46.25; wall=0.8; floorThickness=1.2; reinforcement=0.8; flare=0.7; baseBevel=0.35; cols=1; rows=1; ledge=11.4;
+w=37.2; d=52.7; h=46.25; wall=1.2; floorThickness=1.2; reinforcement=0.8; flare=0.7; baseBevel=0.35; cols=1; rows=1; ledge=11.4;
 scoop=0; slope=45; shelfWidth=0; centers=[0]; labelCols=1; labelRows=1;
 label="adhesive"; pocketWidth=30.83; pocketDepth=9.4; recess=0.5; setback=3; shelfDrop=1.5;
 shelfZ=h-shelfDrop;

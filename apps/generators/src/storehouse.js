@@ -40,7 +40,7 @@ export function storehouse(s) {
   s = { reinforcement: 0.8, scoop: 0, slope: 45, ...s };
   if (s.label === 'none' || s.label === 'v2') s.ledge = 0;
   s.gapY ??= s.gap;
-  s.wall ??= 0.8;
+  s.wall ??= 1.2;
   s.floorThickness ??= s.wall >= 1 ? s.wall : 1.2;
   const limits = {
     width: [1, 10],
