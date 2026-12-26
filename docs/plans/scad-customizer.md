@@ -1,30 +1,41 @@
-# First-party generators and a reference-based SCAD Customizer
+# Maker Workbox app structure and generator plan
 
 Proposed plan for Maker Workbox. No release or license change is implied.
 
 ## Product decision
 
-Keep the tools people use together every day as first-party workbenches. Build one Customizer for parametric models maintained elsewhere. A new SCAD model should require a link, not a new application, build step, or copy of its code.
+Use four primary workspaces. Choose the workspace by the task someone wants to complete. Choose the rendering engine separately.
 
-| App selector | What opens | Model ownership |
+| App selector | Primary task | What opens |
 | --- | --- | --- |
-| Planner | Drawer and case layouts with return-to-layout editing | First-party |
-| Bins | Gridfinity and HF-compatible tabs with independent drafts | First-party geometry for both |
-| Baseplates | Existing split, stack, and multi-plate workflow | Keep the redesigned Rust generator |
-| Labels | Library, quick edit, preview, and plate output | New first-party planner and geometry |
-| Customizer | Featured models, recent references, open URL or local folder | External SCAD documents |
-| Cut optimizer | Existing optimizer | Unchanged |
-| SCAD | Full source editor | Separate editor and engine licensing review |
+| SCAD Editor | Write or modify source | Existing editor and project browser |
+| Customizer | Configure and print a model | Model gallery, recent designs, open URL or local folder |
+| Planner | Arrange bins in a physical space | HF case templates and Gridfinity baseplate or drawer layouts |
+| Labels | Design and batch-print labels | Visual library, logo picker, text layout, and plate preview |
 
-Keep printer, project, queue, theme, and About actions outside the app list. Use one registry for home, desktop, mobile, command navigation, and route aliases. Keep **Rugged case** and **SBC case** visible as featured Customizer shortcuts with source and author links. Keep custom models out of the global toolbar. On small screens, collapse overflow into a labeled app picker before right-side buttons shrink.
+Keep Cut optimizer reachable from Home and More tools with its existing deep link. Keep printer, project, queue, theme, and About outside the app list. Use one registry for desktop and mobile. Keep model shortcuts on Home and in Customizer. Opening a model must never add a global tab.
 
-Preserve `#bins`, `#storehouse`, `#gridclick`, and `#labels`. Route `#cases` and `#enclosures` to their featured documents. Keep each draft, camera, and return target separate. Resolve old direct paths, project links, and embedded frame messages before changing the visible navigation. Do not redirect a saved case into a blank gallery.
+**Why Labels stands alone.** A custom image field can display an icon in a parameter form. It cannot by itself handle a searchable visual library, artwork placement, typography, row overrides, and plate selection. Keep that work in Labels. Reuse its visual picker and single-label preview in a compact **Make matching label** panel in Customizer and Planner. Offer **Open in Labels** for advanced editing with a return target. Both surfaces edit the same record and use the same renderer.
+
+### One Customizer, several control types
+
+| Model | Controls | Geometry |
+| --- | --- | --- |
+| HF bins | Generated from a deliberately authored parameter list | Referenced Maker Workbox SCAD source |
+| Gridfinity bins | Dedicated footprint and feature controls inside Customizer | First-party geometry |
+| Baseplates | Existing split, stack, and multi-plate controls inside Customizer | Keep the redesigned Rust generator |
+| Rugged case and SBC case | Guided bindings with access to all editable parameters | Referenced SCAD documents |
+| Other SCAD models | Automatic controls from the entry file | User-selected source |
+
+Use a single viewport, toolbar, history, export flow, and model switcher. A model can supply a dedicated control panel without owning its own page. Prefer automatic controls, then a small guided view, then a dedicated panel only when the interaction requires it. Native designs need no synthetic SCAD parameter list. A user can still open Gridfinity Extended as a separate external document.
+
+Preserve `#bins`, `#storehouse`, `#gridclick`, `#cases`, and `#enclosures` as aliases to their exact Customizer models. Keep `#cad`, `#planner`, `#labels`, and `#kerfpath` working. Preserve each draft, camera, and return target independently. Test old direct paths, project links, and embedded frame messages before changing navigation.
 
 ## Boundaries
 
-1. **First-party tools** own the design data and generation logic. They must work from a cold offline install without fetching a model, compiling a third-party script, or invoking the SCAD editor. Share dimensions, fit profiles, text placement, and export components where appropriate.
-2. **The host** owns navigation, controls, history, printer profiles, camera, progress, validation, project storage, and export. It accepts either a first-party design or a referenced document. It never executes remote UI code.
-3. **The Customizer** opens a SCAD document as input to a general-purpose engine. The entry file defines the parameter list. No required manifest, generated model ZIP, copied board database, inline SCAD wrapper, build-time download, or application-side source patch.
+1. **First-party geometry** for Gridfinity bins, Baseplates, and Labels works from a cold offline install without fetching a model or launching the SCAD editor. HF bins use our own separately referenced SCAD source and need a local copy for offline use. Planner can always edit saved layouts offline and indicates when an uncached generator is needed for output.
+2. **The host** owns navigation, history, printer profiles, camera, progress, validation, project storage, and export. Model adapters expose fields, validation, preview, printable parts, and supported actions. Only trusted application code can supply UI components. A referenced model cannot load a remote plugin.
+3. **The SCAD adapter** opens a document as input to a general-purpose engine. The entry file defines the parameter list. No required manifest, generated model ZIP, copied board database, inline SCAD wrapper, build-time download, or application-side source patch.
 4. **Model authors** own source, dependencies, modeling decisions, and any alternative parameterized entry files. An enhanced rugged case can live in a separately maintained source repository with its own notices and history. Referencing that repository does not remove its distribution obligations.
 5. **The engine** has its own version and license. Separate model loading from engine selection. A bundled AGPL engine or editor still needs review even if every model is external.
 
@@ -34,38 +45,55 @@ Preserve `#bins`, `#storehouse`, `#gridclick`, and `#labels`. Route `#cases` and
 | --- | --- |
 | [Generator build](../../apps/generators/build.mjs) and [SCAD worker](../../apps/generators/src/worker.js) | Remove the Gridfinity Extended dependency and all model-copy steps after native parity. Keep application workers and reusable geometry utilities. |
 | [Baseplate renderer](../../apps/generators/gridclick/render.js) | Keep Rust and Manifold. Inventory all routes that bypass the fast path, including alternate grids and explicit SCAD mode. Replace needed capabilities independently or open a named external reference. |
-| [Label rendering](../../apps/labels/app/engine/render.js) and [notices](../../apps/labels/NOTICE) | Replace the planner and model path. Preserve data compatibility and all notices for retained assets. |
+| [Label rendering](../../apps/labels/app/engine/render.js) and [notices](../../apps/labels/NOTICE) | Retain visual workflows and replace the model with an independently implemented compatible label and socket pair. Preserve data compatibility and all notices for retained assets. |
 | [Case model](../../apps/generators/src/cases/case-model.js) | Move model-specific modifications into parameterized external source. Keep assembly navigation, planner, and queue integrations as host capabilities. |
 | [Enclosure model](../../apps/generators/src/enclosures/model.js) and [board packaging](../../apps/sbc/package.mjs) | Replace the fixed board list, generated wrapper, and boards archive with referenced source and its pinned framework. |
 | [Assembly](../../tools/assemble.mjs), [source distribution](../../apps/generators/tools/licenses.mjs), [offline build](../../tools/offline.mjs) | Inspect the final contents of all outputs, including nested archives, editor samples, caches, and source downloads. Remove external generator content from new distributions without dropping required notices or corresponding source for remaining code. |
 
-## First-party design work
+## Planner and bin design
 
-### Bins
+### Start with the physical base
 
-Define a versioned bin design independent of SCAD variable names. Include footprint, system, dimensions, taper, rim, wall, floor, grid feet, stacking, dividers, scoops, sockets, shelf alignment, clearances, and color regions. Use a shared fit specification for labels and sockets. Document how internal units map to millimeters.
+Replace the whole-cell assumption in [layout](../../apps/dashboard/layout.js) with a versioned base definition. Store the system, profile revision, available regions, transforms, keep-outs, dimensions, and supported bin interfaces. Keep drawing, hit testing, auto-arrangement, collision checks, preview, CSV, and export on the same coordinates.
 
-- For Gridfinity, implement geometry from independent dimensions and physical fit requirements. Cover the reduced lip default, optional divider clearance, base chamfers, label surround, and per-compartment details. Check mating with real plates, stacked bins, and case interiors.
-- For HF, retain verified original work. Audit the current local implementation before moving it. Preserve new and old profiles, measured taper, outer rim, lid clearance, and wall choices. Keep three walls as the default. Test one cell and accumulated row dimensions independently. Treat unresolved physical tolerances as open measurements.
-- Use the existing Rust/WASM geometry stack where benchmarks support it. Do not translate upstream code line by line. Document the origin of each dimension and fixture. Preserve independent legacy exports as test evidence only where permitted.
+- **HF.** Start with the actual molded case floor for the selected SKU and revision. Model the medium 10 × 4 field and two outside-aligned 2 × 2 front sections rotated 90 degrees. Verify section origins, dividers, and unusable spaces against a physical case. Give the large 93927 its own measured layout. Never infer front sections just because the grid is 10 × 4. Distinguish a factory floor from a printable plate. Do not generate an extra baseplate for a factory case.
+- **Gridfinity.** Start from an existing plate design or drawer dimensions. Store positions and spans as integer half-cell ticks. One tick is 21 mm, two ticks are 42 mm. Convert old whole-cell coordinates by doubling them exactly once. Keep vertical height units separate. A 1.5 U span occupies three ticks. Validate actual mating feet and plate sockets independently of the visual snap grid. A partial edge, solid filler, or standard full-cell socket does not automatically support a half-size foot.
+- **Placement.** Draw or drag a bin, resize by touch or keyboard, rotate, and edit it in Customizer. Lock the selected base profile and available envelope during handoff. Apply changes atomically after checking fit. Cancel preserves the original. Keep global defaults, individual overrides, tool pockets, reset, undo, and return-to-case working.
+- **Output.** Let users select bins, matching labels, and an optional printable Gridfinity baseplate separately. Show incompatible placements before queueing. Verify a mixed layout with adjacent half-size and full-size bins, an unsupported half-offset, both HF front regions, and an old saved plan.
+
+### HF bins through SCAD parameters
+
+The current [HF source](../../apps/generators/src/storehouse.scad) exposes internal values such as shelf centers. The [JavaScript helper](../../apps/generators/src/storehouse.js) computes the actual fit. Moving only the SCAD file would leave users editing implementation details.
+
+1. Move the original profile and sizing logic into a separately versioned Maker Workbox SCAD entry. Expose grouped controls for case revision, cell counts, walls, dividers, scoops, shelf, and label fit. Compute offsets and derived dimensions internally. Hide intermediate values. Keep fit checks in the model so opening the same source in SCAD produces the same result.
+2. Keep new medium as default and flag old medium. Preserve three walls by default, optional two walls, outer rim, flat base, and lid clearance. Represent the case profile by stable ID shared with Planner. Validate against one-cell, two-wide, and full-row fixtures. Record the existing dimensions as hypotheses until physical fit is confirmed.
+3. Compare generic controls with the current workflow. Add a footprint picker bound to the same two inputs if needed. Keep color regions and label handoff as tested capabilities. Do not rebuild a separate HF page.
+
+### Gridfinity bins inside Customizer
+
+Use a dedicated panel backed by a versioned design independent of SCAD variable names. Put footprint, height, and compartment layout first. Show stacking, scoops, label sockets, magnet options, and color regions only where applicable. Offer advanced settings in collapsible groups. Keep one design state for Planner, direct edits, and exports.
+
+Implement geometry from independently documented dimensions and fit requirements. Cover half sizes, reduced lip default, divider clearance, base chamfers, label surround, and per-compartment details. Check mating with real plates, stacked bins, and case interiors. Benchmark Rust/WASM before choosing the implementation. Document the origin of dimensions and fixtures. Do not translate upstream code line by line.
 
 ### Baseplates
 
 Keep the redesigned geometry and its performance. Verify the Rust route for every offered option, including partial and solid edges, unusual bed sizes, stack separation, connectors, quantities, and multiple plates. Ensure preview, download, and queue agree on segment count, placement, and materials. Remove the legacy GridFlock source archive and fallback only after a supported replacement or an explicit legacy import path exists. Never silently change an existing plate.
 
-### Labels
+### Labels and a new Cullenect-compatible implementation
 
-The current [planner license](../../apps/labels/LICENSE) and [Cullenect model license](../../apps/labels/scad/LICENSE.upstream) identify MIT terms. The rewrite establishes independent ownership and removes runtime coupling. It does not establish that the old implementation violated a license.
+Keep the dedicated visual workspace. Independently reimplement the label and mating socket geometry. Do not fork, embed, patch, or translate the existing Cullenect SCAD model for the new generator. The [planner license](../../apps/labels/LICENSE) and [model license](../../apps/labels/scad/LICENSE.upstream) identify MIT terms. Separate the geometry rewrite from decisions about which UI components to retain. Keep applicable notices for reused work.
 
-1. Record a compatibility specification from physical samples, measured sockets, saved design formats, and expected print behavior. Track provenance and review any separate design, branding, or asset rights. If strict clean-room evidence is required, separate the specification and implementation teams before coding.
-2. Build an original mesh generator for the label body, underside grooves, snap features, case nameplates, and socket gauges. Share fit profiles with Bins. Test the nominal 36 × 11 mm 1 U interface, fractional widths, HF, Gridfinity, and case-specific sizes. Check retention and removal on actual prints.
-3. Use licensed local fonts and icons with a documented glyph-to-outline pipeline. Test holes in letters, missing glyphs, clipping, alignment, and two text fields. Generate flush bodies with separate nonoverlapping inlays, recessed cuts, and embossed solids. Verify the print face and reading direction in both preview and exported geometry.
-4. Rebuild the library UI using shared controls. Preserve bulk paste, ordering, quantities, defaults and overrides, checked subsets, single/all preview, plate fitting, slicer links, backup, and bin-to-label handoff. Import old libraries into a separate store, compare counts and values, and retain the original until the user confirms.
-5. Validate STL and multipart 3MF in OrcaSlicer and Bambu Studio. Preserve part assignments without overwriting printer or process defaults. Include library migration, repeated labels, and small beds in regression tests.
+1. **Document fit.** Measure reference labels, socket gauges, and printed parts. Record the provenance of each dimension and distinguish measured values from assumptions. Define a baseline compatible profile and a list of requested fixes. For each fix, capture a failing example, intended result, and compatibility impact before changing geometry. Keep any incompatible improvements in a separately named profile.
+2. **Own the geometry.** Build one editable, versioned fit definition for the body, underside grooves, snap features, insertion clearance, retention, and removal. Generate both positive labels and negative socket cutters from it. Include test coupons. Share the profile ID with bins, case labels, and Planner. Test legacy labels in new sockets and new labels in legacy sockets, as well as new-to-new fit. Check nominal 36 × 11 mm 1 U, fractional widths, HF, and case-specific sizes. Block unsupported combinations.
+   For HF, expose the matching socket cutter as a versioned Maker Workbox SCAD library beside the HF model. Pin its revision and compare section dimensions and test coupons against the native cutter. The host must never splice source into the model. Refuse automatic label matching if the two fit versions disagree.
+
+3. **Keep visual editing.** Show searchable logo thumbnails, recent artwork, font samples, alignment, scale, spacing, and a live face preview. Preserve bulk paste, quick edit, quantities, defaults, overrides, ordering, single/all previews, checked subsets, bed fitting, and backup. Use stable artwork IDs and store user artwork locally. Flag missing art during restore. Review logo and font licenses separately.
+4. **Print the same design.** Use the same text and artwork outlines for preview and export. Test enclosed glyphs, clipping, fine details, two text fields, and orientation. Generate flush bodies with separate nonoverlapping inlays, recessed cuts, and embossed solids. Validate STL and multipart 3MF in OrcaSlicer and Bambu Studio without replacing printer defaults.
+5. **Preserve libraries.** Migrate a copy of the old data, verify row counts, quantities, artwork references, fit, and surface styles, and retain the original for rollback. Test Planner → matching label → Labels → return without losing the selected bin or duplicating rows.
 
 First-party tools need an honest **Edit in SCAD** contract. Offer editable generated source only when an independently authored exporter exists. Otherwise offer an explicitly labeled mesh import where supported, or disable the action with a reason. Do not substitute a different upstream model.
 
-## Customizer experience
+## Customizer experience for referenced SCAD models
 
 Open a featured model, paste a repository file link, or select a local folder and entry file. Show the source, resolved revision, license link if known, requested origins, and estimated file count when available. A pasted or shared link cannot start an unapproved network fetch. Local files never trigger remote dependency resolution without permission.
 
@@ -79,7 +107,7 @@ A local smoke test with `apps/cad/dist/engine` ran `analyze` on each entry file 
 | --- | ---: | --- |
 | Rugged case | 24 | Part selection is already an option list. |
 | SBC Case Builder | 259 | Search, sections, and a guided view are essential. |
-| Gridfinity Extended | 157 | Useful stress test for generic controls, separate from native Bins. |
+| Gridfinity Extended | 157 | Useful stress test for generic controls, separate from the dedicated Gridfinity panel. |
 | Storehouse | 24 | A plain number alone does not express a measured fit profile. |
 | Cullenect | 31 | Individual settings cannot replace library and plate workflows. |
 
@@ -151,8 +179,8 @@ Generic models get appropriate geometry export for their actual output. Enable m
 | --- | --- | --- |
 | 0. Baseline | Record current routes, saved designs, geometry, release artifacts, provenance, and cold/warm timing. | Fixture matrix and ownership inventory for both repositories. No external model is required to build the new test harness. |
 | 1. Vertical slice | Open an original test document locally and a pinned public document directly. Analyze, change parameters, preview, export, save, and reopen. | No model-specific form or server proxy. Prove dependencies, typed overrides, cancellation, and offline failure behavior. |
-| 2. Host and navigation | Introduce the app registry, common viewport, generic controls, and opt-in Customizer behind a development flag. | Every alias and return flow works on desktop and phone in both themes. No external requests on home. |
-| 3. Native workflows | Complete Baseplates fallback coverage, define common socket fixtures, build Labels and Bins independently. | Cold offline tests, old library migration, physical fit checks, and slicer comparisons pass for each tool. |
+| 2. Host and navigation | Introduce the four-app registry, common viewport, generic controls, and HF pilot behind a development flag. | Every alias and return flow works on desktop and phone in both themes. No external requests on home. |
+| 3. Native workflows | Complete Baseplates coverage, half-cell and HF layouts, dedicated Gridfinity controls, and compatible label and socket geometry. | Test native tools offline from a clean install and HF with a saved copy. Pass migration, cross-fit, and slicer tests. |
 | 4. External workflows | Migrate rugged cases, then SBC. Verify guided bindings, dependency resolution, and updates. | Existing projects reopen or show a specific migration issue. No silent geometry or queue changes. |
 | 5. Remove packaging | Delete obsolete model copies, build steps, model submodules, generated wrappers, ZIPs, and cache entries from the current application tree. | Clean checkout builds without generator repositories. Scan built, installed, and offline artifacts recursively. No reference-only model content ships. |
 | 6. License and release review | Audit actual shipping files, engine, fonts, editor, assets, installers, and notices. Test rollback and publish migration notes. | Separate approval for each repository's license scope and release. Retain old release source and notices. |
