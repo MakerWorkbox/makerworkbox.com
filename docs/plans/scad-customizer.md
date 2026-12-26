@@ -15,7 +15,9 @@ Use four primary workspaces. Choose the workspace by the task someone wants to c
 
 Keep Cut optimizer reachable from Home and preserve its existing deep link. Keep printer, project, queue, theme, and About outside the app list. Use one registry for desktop and mobile. Keep model shortcuts on Home and in Customizer. Opening a model must never add a global tab.
 
-On desktop, put Save in **File**. The suite also offers **Home**, **Print queue**, and **Cut optimizer** in that menu. Omit the separate save icon, source badge, utility dropdown, and filename from the visible title bar. Keep the filename in the operating system's window title and show an indicator for unsaved changes.
+On desktop, group file and project actions in **File**. Put **Home**, **Print queue**, and **Cut optimizer** in a separate row below the four workspaces in the suite's workspace picker. The standalone editor shows its name without a dropdown. Omit the separate save icon, source badge, utility dropdown, and filename from the visible title bar. Keep the filename in the operating system's window title and show an indicator for unsaved changes.
+
+Use Home to choose a workspace or check the active project. Use the Customizer gallery to open models. Keep panel toggles together and reserve the viewport for model information, inspection, and geometry tools. Group project printer selection, export formats, and queue actions on the right side of model toolbars. Add parts from the tool that shows the design. Manage queued parts and plates in Print queue.
 
 **Why Labels stands alone.** A custom image field can display an icon in a parameter form. It cannot by itself handle a searchable visual library, artwork placement, typography, row overrides, and plate selection. Keep that work in Labels. Reuse its visual picker and single-label preview in a compact **Make matching label** panel in Customizer and Planner. Offer **Open in Labels** for advanced editing with a return target. Both surfaces edit the same record and use the same renderer.
 
