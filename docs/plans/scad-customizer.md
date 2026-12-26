@@ -31,6 +31,28 @@ Use a single viewport, toolbar, history, export flow, and model switcher. A mode
 
 Preserve `#bins`, `#storehouse`, `#gridclick`, `#cases`, and `#enclosures` as aliases to their exact Customizer models. Keep `#cad`, `#planner`, `#labels`, and `#kerfpath` working. Preserve each draft, camera, and return target independently. Test old direct paths, project links, and embedded frame messages before changing navigation.
 
+## Technology decision and Rust migration
+
+Build the suite and standalone SCAD application in Rust. Use [SolidCraft's documented stack](https://docs.solidcraft.io/introduction.html) as the technical reference. Keep Maker Workbox's own information architecture, visual language, shortcuts, and accessibility requirements. Evaluate the migration by working features and output parity.
+
+| Layer | Implementation target |
+| --- | --- |
+| Interactive UI | Share Rust egui widgets, editor controls, theme, workspace registry, and application shell across hosts. Use eframe for window and event integration. |
+| Graphics | Render the CAD scene and UI with wgpu. Keep geometry, picking, camera motion, compass, and grid behavior in the shared Rust viewport. Test native GPU backends and WebGPU. Prove a WebGL2 fallback on supported browsers before depending on it. |
+| Application | Implement commands, validation, history, job scheduling, persistence schemas, migration, and exports in Rust. Route UI, CLI, and MCP actions through the same commands. Keep engine crates independent of egui and window handles. |
+| Native hosts | Build separate Rust executables for the suite and SCAD. Share crates and release them independently. Keep app IDs, preferences, files, signing keys, and update feeds separate. Replace Tauri and React in standalone SCAD after parity. |
+| Web and mobile web | Compile the shared Rust application to WebAssembly. Isolate browser startup, storage, file permissions, workers, and offline installation in platform adapters. Limit any necessary JavaScript to host bindings. Remove duplicate TypeScript application logic as each workflow passes. |
+
+The native spike already uses egui, eframe, and wgpu. Start with its shared SCAD and CAD crates. Separate native dialogs, filesystem access, process execution, and threads from portable code before enabling the browser target. Keep rendering and file acquisition off the UI thread. Test cancellation and stale-result rejection on each host.
+
+### Rust acceptance gates
+
+1. **Inventory at stage 0.** Map each existing control, shortcut, file format, command, and platform integration to its Rust owner and parity test. Record non-Rust runtime dependencies, including the C++ kernel behind manifold3d. Track application code, third-party libraries, and platform bindings separately.
+2. **Prove portability at stage 1.** Run the same original SCAD fixture on native and browser builds. Edit a parameter, orbit, ease zoom, save, reopen, and export. Compare effective values, dimensions, topology, and warnings. Measure startup, frame time, memory, and input latency against the baseline. Exercise browser fallback and loss of GPU access.
+3. **Share the UI at stage 2.** Run the four-workspace suite and standalone editor from the same Rust controls. Verify editor tooling, file actions, undo, redo, view style, base grid, reverse, home, settings, and system, dark, and light themes. Test keyboard focus, screen-reader names, touch, high DPI, and layouts from 375 px through desktop. Compare consecutive rendered frames at rest and during camera motion.
+4. **Migrate by workflow at stages 3 and 4.** Use the same Rust model and command tests for desktop, browser, and automation. Require project round trips, preview and export equivalence, offline behavior, and recovery after cancellation before changing a default. Keep the previous implementation available for comparison.
+5. **Retire legacy code at stages 5 and 6.** Check dependency graphs and shipped files for remaining React, Tauri, and JavaScript application paths. Replace non-Rust computational kernels only after benchmark, manifold, tolerance, and slicer comparisons pass. Record any remaining foreign dependencies explicitly. A Rust UI alone cannot satisfy the full Rust implementation gate. Retain a tested rollback build and preserve existing user data.
+
 ## Boundaries
 
 1. **First-party geometry** for Gridfinity bins, Baseplates, and Labels works from a cold offline install without fetching a model or launching the SCAD editor. HF bins use our own separately referenced SCAD source and need a local copy for offline use. Planner can always edit saved layouts offline and indicates when an uncached generator is needed for output.
