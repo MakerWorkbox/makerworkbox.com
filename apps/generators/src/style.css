@@ -452,6 +452,11 @@ canvas {
   gap: 5px;
   margin-top: 10px;
 }
+.wall-presets button[aria-pressed="true"] {
+  background: light-dark(#086651, #98e2c7);
+  color: light-dark(white, #12352d);
+  border-color: transparent;
+}
 .presets button {
   justify-content: center;
   padding: 0;

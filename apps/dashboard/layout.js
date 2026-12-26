@@ -61,6 +61,7 @@ export function validatePlan(p) {
   const o = p.options === undefined ? defaults : p.options;
   if (
     !o ||
+    (o.hfWall !== undefined && ![0.8, 1.2].includes(o.hfWall)) ||
     !['plain', 'single', 'shelf', 'rim', 'labelRim', 'band'].includes(o.paint ?? 'plain') ||
     ![o.bodyColor, o.accent].every(
       (c) => c === undefined || (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)),
@@ -154,7 +155,9 @@ function settings(b) {
       }
     : {
         ...profiles[profile],
-        wall: 1.2,
+        // Layouts saved before the wall selector used 1.2 mm for both.
+        wall: o.hfWall ?? 1.2,
+        floorThickness: b.custom?.wall >= 1 && o.hfWall === undefined ? b.custom.wall : 1.2,
         reinforcement: 0.8,
         slope: 45,
         scoop: o.scoop,
@@ -272,6 +275,7 @@ export function layout({ body, close, note, open }) {
   <label>Labels<select id="label-type"><option value="named">Snap on named bins</option><option value="snap">Snap on all bins</option><option value="adhesive">Adhesive</option><option value="none">None</option></select></label>
   <label>Position<select id="align"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option><option value="fill">Full width</option></select></label>
   <label>Tape (mm)<select id="tape">${[6, 9, 12, 18, 24].map((n) => '<option>' + n + '</option>').join('')}</select></label>
+  ${gf ? '' : '<label>Walls and dividers<select id="hf-wall"><option value="0.8">0.8 mm · 2 walls</option><option value="1.2">1.2 mm · 3 walls</option></select></label>'}
   <label>Finger scoop<select id="scoops"><option value="0">None</option>${gf ? '<option value="1">Rounded</option>' : [12, 18, 24, 32, 40].map((n) => '<option value="' + n + '">' + n + ' mm radius</option>').join('')}</select></label>
   <div id="planner-colors">${colorFields(!gf)}</div></div>
   </section><div class="wb-layout"><div>
@@ -402,12 +406,13 @@ export function layout({ body, close, note, open }) {
     ['#align', 'position'],
     ['#tape', 'tape'],
     ['#scoops', 'scoop'],
+    ...(gf ? [] : [['#hf-wall', 'hfWall']]),
   ]) {
-    $(id).value = (plan.options ?? defaults)[name];
+    $(id).value = (plan.options ?? defaults)[name] ?? (name === 'hfWall' ? 1.2 : defaults[name]);
     $(id).onchange = () => {
       plan.options = {
         ...(plan.options ?? defaults),
-        [name]: ['scoop', 'tape'].includes(name) ? Number($(id).value) : $(id).value,
+        [name]: ['scoop', 'tape', 'hfWall'].includes(name) ? Number($(id).value) : $(id).value,
       };
       paint();
     };
@@ -424,7 +429,7 @@ export function layout({ body, close, note, open }) {
         e.target.value = plan.profile;
         return;
       }
-      loadLayout(profile === 'gf' ? fresh() : { ...fresh(), profile, width: 10, depth: 4 }, true);
+      loadLayout(profile === 'gf' ? fresh() : { ...fresh(), profile, width: 10, depth: 4, options: { ...defaults, hfWall: 0.8 } }, true);
       open('layout');
     } else {
       loadLayout({ ...plan, profile }, true);

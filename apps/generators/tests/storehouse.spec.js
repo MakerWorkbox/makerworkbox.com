@@ -151,3 +151,26 @@ test('HF shelf alignment, tape length, snap width and reset', async ({page}) => 
   await ready();
   await expect(position.getByLabel('Full width')).toBeChecked();
 });
+
+test('HF wall presets change dividers without changing floor or fit', async ({ page }) => {
+  await page.goto('/bins/storehouse.html?profile=short&width=2&depth=1');
+  const wall = page.locator('[name=wall]');
+  const floor = page.locator('[name=floorThickness]');
+  await expect(wall).toHaveValue('0.8');
+  await expect(floor).toHaveValue('1.2');
+  await page.click('[data-wall="1.2"]');
+  await expect(wall).toHaveValue('1.2');
+  await expect(page.locator('[data-wall="1.2"]')).toHaveAttribute('aria-pressed','true');
+  await page.reload();
+  await expect(wall).toHaveValue('1.2');
+  await page.fill('[name=floorThickness]', '1.6');
+  await page.click('[data-wall="0.8"]');
+  await expect(wall).toHaveValue('0.8');
+  await expect(floor).toHaveValue('1.6');
+  await expect(page.locator('#measure')).toHaveText('80.45 × 54.75 × 46.25 mm');
+  await page.goto('/bins/storehouse.html?wall=1.4');
+  await expect(floor).toHaveValue('1.4');
+  await page.click('#restore');
+  await expect(wall).toHaveValue('0.8');
+  await expect(floor).toHaveValue('1.2');
+});

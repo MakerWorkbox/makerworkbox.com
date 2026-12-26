@@ -1,5 +1,5 @@
 // Storehouse replacement bin. XY dimensions refer to the base before beveling.
-w=37.2; d=52.7; h=46.25; wall=1.2; reinforcement=0.8; flare=0.7; baseBevel=0.35; cols=1; rows=1; ledge=11.4;
+w=37.2; d=52.7; h=46.25; wall=0.8; floorThickness=1.2; reinforcement=0.8; flare=0.7; baseBevel=0.35; cols=1; rows=1; ledge=11.4;
 scoop=0; slope=45; shelfWidth=0; centers=[0]; labelCols=1; labelRows=1;
 label="adhesive"; pocketWidth=30.83; pocketDepth=9.4; recess=0.5; setback=3; shelfDrop=1.5;
 shelfZ=h-shelfDrop;
@@ -41,8 +41,8 @@ module corners(col,row,z,bevel=0) {
 }
 module cavity(col,row) {
     hull() {
-        corners(col,row,wall,1.35);
-        corners(col,row,wall+1.35);
+        corners(col,row,floorThickness,1.35);
+        corners(col,row,floorThickness+1.35);
         if(scoop>0) scoop_sections(scoop,col,row);
         corners(col,row,h-eps);
         corners(col,row,h+eps);
@@ -84,7 +84,7 @@ module shelf(i) {
 // Sweep the side transition along the scoop. At the front it is a quarter
 // circle matching the corner radius. At the floor it is a 1.35 mm chamfer.
 module scoop_sections(r,col,row) {
-    zc=wall+r;
+    zc=floorThickness+r;
     frontDraft=row==1?flare/(2*(h-eps)):0;
     yc=face(d,rows,row,-1,zc)+r*sqrt(1+frontDraft*frontDraft);
     start=180+atan(frontDraft);

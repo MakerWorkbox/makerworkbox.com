@@ -9,10 +9,11 @@ const showPlanner = labelButton($('#case-planner'), () => ({
   system: 'hf', units: Number($('[name=units]').value), texts: [], count: sockets,
 }));
 const defaultProfile = profiles[$('[name=profile]').value];
-const defaults = { ...defaultProfile, wall: 1.2, reinforcement: 0.8 };
+const defaults = { ...defaultProfile, wall: 0.8, floorThickness: 1.2, reinforcement: 0.8 };
 for (const [key, title, min, max] of [
   ['height', 'Body height', 20, 105],
-  ['wall', 'Wall & floor', 1, 2.4],
+  ['wall', 'Walls and dividers', 0.8, 2.4],
+  ['floorThickness', 'Floor', 1, 2.4],
   ['pitchX', 'Width pitch', 36, 44],
   ['pitchY', 'Depth pitch', 50, 60],
   ['gap', 'Width clearance', 0.1, 8],
@@ -54,6 +55,15 @@ designer({
     ['chambers', 'along', 'Along length', 0, 9, 0],
   ],
   configure(form, f, args) {
+    // Older saved designs used a single thickness for walls and floor.
+    if (!args.has('floorThickness') && f.wall.valueAsNumber >= 1)
+      f.floorThickness.value = f.wall.value;
+    for (const button of form.querySelectorAll('[data-wall]')) {
+      button.onclick = () => {
+        f.wall.value = button.dataset.wall;
+        f.wall.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+    }
     if (args.has('ledge') && Number(args.get('ledge'))>0 &&
         ![...f.ledge.options].some(o=>o.value===args.get('ledge'))) {
       f.ledge.value='custom';
@@ -98,6 +108,8 @@ designer({
   },
   describe(f, state) {
     const s = state();
+    for (const button of document.querySelectorAll('[data-wall]'))
+      button.setAttribute('aria-pressed', String(s.wall === Number(button.dataset.wall)));
     const custom = s.ledge === 'custom';
     $('#custom-tape').hidden = !custom || s.label !== 'adhesive';
     s.ledge = custom ? s.customTape : Number(s.ledge);

@@ -47,6 +47,8 @@ test('rotated case sections and shared settings', async ({ page }, info) => {
   await page.selectOption('#system', 'high');
   await expect(page.locator('#summary')).toContainText('48 empty');
   await page.selectOption('#label-type', 'snap');
+  await expect(page.locator('#hf-wall')).toHaveValue('0.8');
+  await page.selectOption('#hf-wall', '1.2');
   await page.selectOption('#scoops', '18');
   await page.locator('#left button').first().dragTo(page.locator('#left button').nth(1));
   await expect(page.locator('#left .tile')).toHaveText('1 × 2');
@@ -58,6 +60,7 @@ test('rotated case sections and shared settings', async ({ page }, info) => {
   await page.screenshot({ path: info.outputPath('hf.png') });
   await page.click('#edit');
   const app = page.frameLocator('iframe[title=Storehouse]');
+  await expect(app.locator('[name=wall]')).toHaveValue('1.2');
   await expect(app.locator('[name=scoop]')).toHaveValue('18');
   await expect(app.locator('[name=label]')).toHaveValue('v2');
   await expect(app.locator('#depth')).toHaveValue('2');

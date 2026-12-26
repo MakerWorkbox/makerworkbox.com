@@ -195,8 +195,8 @@ test('Both medium revisions use the same rim and pitch at every footprint', () =
 const caseSource = readFileSync('dist/bins/storehouse.scad');
 for (const profile of Object.keys(profiles)) {
   test('Exterior rim leaves an unobstructed front wall ' + profile, async () => {
-    for (const reinforcement of [0.8, 1.2]) {
-      const s = { ...profiles[profile], profile, width: 1, depth: 1, wall: 1.2,
+    for (const wall of [0.8, 1.2]) for (const reinforcement of [0.8, 1.2]) {
+      const s = { ...profiles[profile], profile, width: 1, depth: 1, wall,
         columns: 1, rows: 1, label: 'none', reinforcement };
       const print = () => {};
       const data = render(await createOpenSCAD({ print, printErr: print }), caseSource, s, storehouse);
@@ -897,4 +897,17 @@ test('square tool finger notches rotate with the original outline', () => {
   const tool={...defaultTool,width:30,length:30,shape:'trace',points:[[0,0],[1,0],[0,1]],grips:true};
   const {grips}=toolShape(tool);
   assert.deepEqual(toolShape({...tool,turn:1}).grips,grips.map(([x,y])=>[-y,x]));
+});
+
+test('HF old medium floor and scoop stay at 1.2 mm for both divider presets', async () => {
+  const engine = await createOpenSCAD({print(){}, printErr(){}});
+  for (const wall of [0.8,1.2]) {
+    const s = {...profiles.short, profile:'short', width:2, depth:1, columns:2, rows:1,
+      label:'v2', scoop:18, wall, floorThickness:1.2};
+    const points = checkMesh(render(engine,caseSource,s,storehouse));
+    assert(points.some(([, , z]) => Math.abs(z - 1.2) < 0.001));
+    for (const sign of [-1,1])
+      assert(points.some(([x,,z]) => Math.abs(x - sign * wall/2) < 0.001 && Math.abs(z-s.height) < 0.001));
+    assert.equal(storehouse(s).rimW, 80.45);
+  }
 });

@@ -40,6 +40,8 @@ export function storehouse(s) {
   s = { reinforcement: 0.8, scoop: 0, slope: 45, ...s };
   if (s.label === 'none' || s.label === 'v2') s.ledge = 0;
   s.gapY ??= s.gap;
+  s.wall ??= 0.8;
+  s.floorThickness ??= s.wall >= 1 ? s.wall : 1.2;
   const limits = {
     width: [1, 10],
     depth: [1, 10],
@@ -49,7 +51,8 @@ export function storehouse(s) {
     pitchY: [50, 60],
     height: [20, 105],
     draft: [0, 3],
-    wall: [1, 2.4],
+    wall: [0.8, 2.4],
+    floorThickness: [1, 2.4],
     slope: [45, 60],
     scoop: [0, 40],
     gap: [0.1, 8],
@@ -73,7 +76,7 @@ export function storehouse(s) {
   const w = rimW - flare - 2 * s.reinforcement,
     d = rimD - flare - 2 * s.reinforcement;
   const frontDepth = (d - s.wall) / s.rows - s.wall;
-  if (s.scoop && (s.scoop < 5 || s.scoop + 3 > frontDepth || s.scoop + s.wall + 3 > s.height))
+  if (s.scoop && (s.scoop < 5 || s.scoop + 3 > frontDepth || s.scoop + s.floorThickness + 3 > s.height))
     throw Error('Choose a smaller scoop, increase bin size or remove a length divider.');
   const style = s.label ?? (s.ledge ? 'adhesive' : 'none');
   if (!['none', 'adhesive', 'v2'].includes(style)) throw Error('Select a label type.');
@@ -138,7 +141,7 @@ export function storehouse(s) {
     Math.max(shelfDepth, labelRows > 1 ? pocketDepth + 2 : 0) *
       Math.tan((s.slope * Math.PI) / 180) +
       underside +
-      s.wall >=
+      s.floorThickness >=
       s.height
   )
     throw Error('Choose a shallower shelf angle, narrower tape or a taller bin.');
@@ -151,6 +154,7 @@ export function storehouse(s) {
     reinforcement: s.reinforcement,
     h: s.height,
     wall: s.wall,
+    floorThickness: s.floorThickness,
     flare,
     cols: s.columns,
     rows: s.rows,
