@@ -1,0 +1,4 @@
+name,text,quantity,target,width_u,surface,color,hardware
+M3 screws,M3,2,gridfinity,1,multicolor,#193544,none
+M4 washers,M4,1,gridfinity,1,multicolor,#193544,washer
+Hex keys,Hex,1,gridfinity,1,multicolor,#193544,none
