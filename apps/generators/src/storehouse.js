@@ -98,10 +98,12 @@ export function storehouse(s) {
     throw Error(maxTape < 5 ? 'Use fewer labels or a wider bin.' : 'Choose a tape length from 5 to ' + maxTape + ' mm.');
   const pocketWidth = snap ? 42 * units - 5.7 : full
     ? minSpan - 2 * (s.wall + s.reinforcement + 2) : tapeLength + 0.5;
-  // Place each pocket relative to its actual divider span. Keep the chosen
-  // socket width even when a full shelf runs from wall to wall.
+  // A continuous shelf shares the available space between both ends and all slots.
+  const shelfWidth = w + flare * (s.height - shelfDrop) / (s.height - 0.02) - 2 * s.wall;
+  const gap = (shelfWidth - labelCols * pocketWidth) / (labelCols + 1);
   const direction = position === 'left' ? -1 : position === 'right' ? 1 : 0;
   const centers = midpoints.map((mid, i) => {
+    if (full && labelCols > 1) return (i - (labelCols - 1) / 2) * (pocketWidth + gap);
     const outside = direction < 0 ? i === 0 : i === labelCols - 1;
     const edge = outside ? s.wall + s.reinforcement : s.wall / 2;
     return mid + direction * Math.max(0, (spans[i] - pocketWidth) / 2 - edge - 1);
@@ -115,6 +117,8 @@ export function storehouse(s) {
     throw Error('No snap label fits. Share a label, remove dividers or widen the bin.');
   if (snap && pocketWidth > maxSocket)
     throw Error('Socket too wide. Choose a wider bin or a narrower snap label.');
+  if (full && labelCols > 1 && gap <= recess * flare / (2 * s.height))
+    throw Error('The slots reach the outer wall. Use narrower labels or fewer slots.');
   for (const [span, count, shelf] of [
     [w, s.columns, 0],
     [d, s.rows, shelfDepth],

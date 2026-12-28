@@ -1,13 +1,14 @@
 //! Indexed lightweight plate generator. Coordinates are millimetres.
 mod planner;
+pub use planner::split;
 use std::cell::RefCell;
 #[cfg(test)]
 use std::collections::HashMap;
 type Point = [f32; 3];
 #[derive(Default)]
-struct Mesh {
-    vertices: Vec<Point>,
-    faces: Vec<[u32; 3]>,
+pub struct Mesh {
+    pub vertices: Vec<Point>,
+    pub faces: Vec<[u32; 3]>,
 }
 impl Mesh {
     fn push(&mut self, p: Point) -> u32 {
@@ -82,7 +83,8 @@ fn axis(n: u32, lo: f32, hi: f32) -> Vec<f32> {
     }
     a
 }
-fn grid(nx: u32, ny: u32, pad: [f32; 4]) -> Mesh {
+pub fn grid(nx: u32, ny: u32, pad: [f32; 4]) -> Mesh {
+    assert!((1..=14).contains(&nx) && (1..=14).contains(&ny));
     let [north, east, south, west] = pad;
     let xs = axis(nx, west, east);
     let ys = axis(ny, south, north);
@@ -138,6 +140,10 @@ fn grid(nx: u32, ny: u32, pad: [f32; 4]) -> Mesh {
 // Split edges extend beyond the clip plane, leaving seams square.
 #[no_mangle]
 pub extern "C" fn envelope(x0: f32, y0: f32, x1: f32, y1: f32, r: f32, h: f32) {
+    OUTPUT.with(|o| *o.borrow_mut() = outline(x0, y0, x1, y1, r, h));
+}
+
+pub fn outline(x0: f32, y0: f32, x1: f32, y1: f32, r: f32, h: f32) -> Mesh {
     let mut m = Mesh::default();
     let levels = if h > 0. {
         vec![(h, 0.), (0., h), (0., 4. - h), (h, 4.)]
@@ -176,14 +182,13 @@ pub extern "C" fn envelope(x0: f32, y0: f32, x1: f32, y1: f32, r: f32, h: f32) {
         let j = if (i + 1) % n == 0 { i + 1 - n } else { i + 1 };
         m.quad(i, j, j + n, i + n);
     }
-    OUTPUT.with(|o| *o.borrow_mut() = m);
+    m
 }
 
 // The caller copies both buffers before requesting the next solid.
 thread_local! {static OUTPUT:RefCell<Mesh>=RefCell::new(Mesh::default());}
 #[no_mangle]
 pub extern "C" fn plate(x: u32, y: u32, n: f32, e: f32, s: f32, w: f32) {
-    assert!((1..=14).contains(&x) && (1..=14).contains(&y));
     OUTPUT.with(|o| *o.borrow_mut() = grid(x, y, [n, e, s, w]));
 }
 #[no_mangle]
