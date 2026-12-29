@@ -278,7 +278,7 @@ impl Bin {
             [
                 f64::from(self.width) * h.pitch_x - h.gap - inset,
                 self.units()[1] * h.pitch_y - h.gap_y - inset,
-                h.height - h.wall - 0.5,
+                h.height - h.floor() - 0.5,
             ]
         } else {
             let [w, d] = self.units();

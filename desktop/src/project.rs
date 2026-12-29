@@ -2,6 +2,7 @@ pub mod cabinet;
 use crate::{
     baseplate::Baseplate,
     bin::Bin,
+    hf::Hf,
     layout::Layout,
     printer::Printer,
     queue::{self, Job},
@@ -180,6 +181,9 @@ fn bin_version(
                 .chain(interior)
                 .flat_map(|p| p.tiles.iter().map(|t| &t.bin)),
         );
+    if bins.clone().any(|b| b.hf.is_some_and(Hf::needs_v23)) {
+        return 23;
+    }
     if bins.clone().any(|b| b.shape.is_some()) {
         return 22;
     }
@@ -252,15 +256,7 @@ pub fn open(path: &Path) -> Result<Project, String> {
         project.interior.as_ref(),
     );
     project.cabinet.validate()?;
-    let required_bin_version = if project.cabinet.has_shapes() || required_bin_version == 22 {
-        22
-    } else if project.cabinet.needs_v21() {
-        21
-    } else if project.cabinet.standard() {
-        required_bin_version
-    } else {
-        required_bin_version.max(20)
-    };
+    let required_bin_version = project.cabinet.version(required_bin_version);
     let advanced = required_bin_version != 0;
     if advanced
         || linked
@@ -424,15 +420,7 @@ pub(crate) fn encode(project: &Project) -> Result<Vec<u8>, String> {
         project.interior.as_ref(),
     );
     project.cabinet.validate()?;
-    let required_bin_version = if project.cabinet.has_shapes() || required_bin_version == 22 {
-        22
-    } else if project.cabinet.needs_v21() {
-        21
-    } else if project.cabinet.standard() {
-        required_bin_version
-    } else {
-        required_bin_version.max(20)
-    };
+    let required_bin_version = project.cabinet.version(required_bin_version);
     let advanced = required_bin_version != 0;
     let has_plate = project.baseplate != Baseplate::default();
     let has_layout = project.layout != Layout::default();

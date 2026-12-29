@@ -607,7 +607,10 @@ pub(crate) fn hf_details(ui: &mut Ui, b: &mut Bin) {
         number(ui, "Depth pitch (mm)", &mut h.pitch_y, 50.0..=60., 0.05);
         number(ui, "Height (mm)", &mut h.height, 20.0..=105., 0.05);
         number(ui, "Draft (°)", &mut h.draft, 0.0..=3., 0.01);
-        number(ui, "Wall (mm)", &mut h.wall, 1.0..=2.4, 0.05);
+        let mut floor = h.floor();
+        number(ui, "Walls and dividers (mm)", &mut h.wall, 0.8..=2.4, 0.05);
+        number(ui, "Floor (mm)", &mut floor, 1.0..=2.4, 0.05);
+        h.set_floor(floor);
         number(ui, "Rim (mm)", &mut h.reinforcement, 0.0..=1.2, 0.05);
         number(ui, "Width gap (mm)", &mut h.gap, 0.1..=8., 0.05);
         number(ui, "Depth gap (mm)", &mut h.gap_y, 0.1..=8., 0.05);
@@ -916,4 +919,25 @@ fn customize_two_bin_slots_independently() {
     h.run();
     let designs = crate::labels::Label::bin_designs(h.state().project()).unwrap();
     assert!(!designs[0].marked() && designs[1].marked());
+}
+
+#[test]
+fn changing_hf_walls_keeps_the_floor() {
+    use egui_kittest::{Harness, kittest::Queryable};
+    let mut b = crate::hf::Case::Medium.bin();
+    b.hf.as_mut().unwrap().wall = 1.6;
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(300., 760.))
+        .build_ui_state(|ui, b| hf_details(ui, b), b);
+    h.get_by_label("Case fit and walls").click();
+    h.run();
+    h.get_by_label("Walls and dividers (mm)").click();
+    h.run();
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+    h.event(egui::Event::Text("0.8".into()));
+    h.key_press(egui::Key::Enter);
+    h.run();
+    let hf = h.state().hf.unwrap();
+    assert_eq!((hf.wall, hf.floor()), (0.8, 1.6));
+    h.state().validate().unwrap();
 }

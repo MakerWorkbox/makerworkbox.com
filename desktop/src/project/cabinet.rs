@@ -26,16 +26,27 @@ impl Default for Cabinet {
     }
 }
 impl Cabinet {
-    pub(super) fn has_shapes(&self) -> bool {
-        self.stored
-            .iter()
-            .any(|(_, d)| d.layout.tiles.iter().any(|t| t.bin.shape.is_some()))
-    }
-    pub(super) fn needs_v21(&self) -> bool {
-        self.stored.iter().any(|(_, d)| d.layout.needs_v21())
-    }
     pub(super) fn standard(&self) -> bool {
         self == &Self::default()
+    }
+    /// The project version that covers every stored drawer and the open designs.
+    pub(super) fn version(&self, open: u32) -> u32 {
+        let mut bins = self
+            .stored
+            .iter()
+            .flat_map(|(_, d)| d.layout.tiles.iter().map(|t| &t.bin));
+        let stored = if bins.clone().any(|b| b.hf.is_some_and(Hf::needs_v23)) {
+            23
+        } else if bins.any(|b| b.shape.is_some()) {
+            22
+        } else if self.stored.iter().any(|(_, d)| d.layout.needs_v21()) {
+            21
+        } else if self.standard() {
+            0
+        } else {
+            20
+        };
+        open.max(stored)
     }
     pub fn others(&self) -> impl Iterator<Item = (&str, usize)> {
         self.stored.iter().map(|(n, d)| {

@@ -104,6 +104,65 @@ fn hf_sections_and_both_bin_tools() {
 }
 
 #[test]
+fn hf_walls_and_floors_match_the_website() {
+    let hf = |options: Value, custom: Value| {
+        let mut web = example("Walls");
+        web["layout"] = json!({"profile":"high","width":10,"depth":4,"height":4,"options":options,
+            "bins":[{"x":0,"y":0,"w":2,"d":1,"text":"","custom":custom}]});
+        import_at(&transfer(web), 0).map(|(p, notes)| {
+            assert!(
+                !notes
+                    .iter()
+                    .any(|n| n.contains("floorThickness") || n.contains("hfWall"))
+            );
+            roundtrip(&p);
+            let h = p.layout.tiles[0].bin.hf.unwrap();
+            (h.wall, h.floor())
+        })
+    };
+    let options = |wall: Option<f64>| {
+        let mut o = json!({"label":"named","position":"center","tape":9,"scoop":0});
+        if let Some(wall) = wall {
+            o["hfWall"] = json!(wall);
+        }
+        o
+    };
+    for (wall, custom, expected) in [
+        (Some(0.8), json!({}), (0.8, 1.2)),
+        (Some(1.2), json!({}), (1.2, 1.2)),
+        (Some(0.8), json!({"wall":1.6}), (1.6, 1.2)),
+        (Some(1.2), json!({"wall":0.8,"floorThickness":2}), (0.8, 2.)),
+        (None, json!({}), (1.2, 1.2)),
+        (None, json!({"wall":1.6}), (1.6, 1.6)),
+        (None, json!({"wall":0.8}), (0.8, 1.2)),
+    ] {
+        assert_eq!(
+            hf(options(wall), custom.clone()).unwrap(),
+            expected,
+            "{wall:?} {custom}"
+        );
+    }
+    assert!(hf(options(Some(1.)), json!({})).is_err());
+    assert!(hf(options(None), json!({"floorThickness":0.8})).is_err());
+    let mut empty = options(None);
+    empty["hfWall"] = Value::Null;
+    assert!(hf(empty, json!({})).is_err());
+
+    for (link, expected) in [
+        ("?profile=high&wall=0.8", (0.8, 1.2)),
+        ("?profile=high&wall=1.6", (1.6, 1.6)),
+        ("?profile=high&wall=1.6&floorThickness=1.2", (1.6, 1.2)),
+    ] {
+        let mut web = example("Link");
+        web["tools"] = json!({"#storehouse":link});
+        let p = import_at(&transfer(web), 0).unwrap().0;
+        let h = p.bin.hf.unwrap();
+        assert_eq!((h.wall, h.floor()), expected, "{link}");
+        roundtrip(&p);
+    }
+}
+
+#[test]
 fn rotated_tool_preserves_the_two_finger_grips() {
     let mut web = example("Tools");
     web["layout"]["bins"][0] = json!({"x":0,"y":0,"w":2,"d":3,"text":"Tool","tool":{

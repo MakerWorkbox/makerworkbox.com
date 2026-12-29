@@ -102,7 +102,7 @@ This pilot keeps one SCAD design open alongside the suite project. It supports l
 
 1. In **Bins**, open **System** and choose the case. HF medium uses a height of 49.25 mm for the new revision and 46.25 mm for the old revision. HF large uses 94 mm. Select the same HF case to resume its design. Choosing another HF case starts a fresh HF bin. Select **Undo** to restore the previous design.
 2. Set the footprint and compartment counts. Select a label type and choose whether to share the shelf or repeat it by row, column, or compartment.
-3. Expand **Case fit and walls** to adjust pitch, clearance, wall thickness, and rim dimensions. Check the fit of one bin before printing a batch.
+3. Expand **Case fit and walls** to adjust pitch, clearance, wall and floor thickness, and rim dimensions. Walls can be 0.8–2.4 mm and the floor 1–2.4 mm. Check the fit of one bin before printing a batch.
 4. Select **Add to queue** to include the design alongside other HF or Gridfinity bins.
 
 ## Plan an HF case

@@ -112,6 +112,8 @@ fn finish(
         h.height = field(q, "height", h.height)?;
         h.draft = field(q, "draft", h.draft)?;
         h.wall = field(q, "wall", h.wall)?;
+        let floor = field(q, "floorThickness", h.floor())?;
+        h.set_floor(floor);
         h.gap = field(q, "gap", h.gap)?;
         h.gap_y = field(q, "gapY", h.gap_y)?;
         h.reinforcement = field(q, "reinforcement", h.reinforcement)?;
@@ -416,6 +418,8 @@ struct Options {
     position: String,
     tape: u8,
     scoop: u8,
+    #[serde(default, rename = "hfWall")]
+    hf_wall: Option<f64>,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -524,6 +528,7 @@ fn options(value: Option<&Value>, gf: bool) -> Result<Options, String> {
             position: "center".into(),
             tape: 9,
             scoop: 0,
+            hf_wall: None,
         });
     };
     let o: Options = parse(value.clone())?;
@@ -537,6 +542,8 @@ fn options(value: Option<&Value>, gf: bool) -> Result<Options, String> {
     if !matches!(o.label.as_str(), "named" | "snap" | "adhesive" | "none")
         || !matches!(o.position.as_str(), "left" | "right" | "center" | "fill")
         || !matches!(o.tape, 6 | 9 | 12 | 18 | 24)
+        || value.get("hfWall").is_some_and(Value::is_null)
+        || o.hf_wall.is_some_and(|n| ![0.8, 1.2].contains(&n))
         || !(if gf {
             o.scoop <= 1
         } else {
@@ -612,7 +619,12 @@ pub(super) fn layout(value: Value, notes: &mut Vec<String>) -> Result<Layout, St
             b.finish.lip = Lip::Reduced;
             b.scoop = o.scoop > 0
         } else if let Some(h) = &mut b.hf {
-            h.scoop = f64::from(o.scoop)
+            h.scoop = f64::from(o.scoop);
+            // The website keeps a 1.2 mm floor once a layout selects its wall thickness.
+            if let Some(wall) = o.hf_wall {
+                h.wall = wall;
+                h.floor = Some(1.2);
+            }
         }
         b.finish.label = match o.label.as_str() {
             "adhesive" => Label::Adhesive,

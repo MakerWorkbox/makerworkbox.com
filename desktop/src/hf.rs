@@ -36,6 +36,7 @@ impl Case {
             gap,
             gap_y: gap,
             wall: 1.2,
+            floor: None,
             reinforcement: 0.8,
             slope: 45.,
             scoop: 0.,
@@ -74,6 +75,9 @@ pub struct Hf {
     pub gap: f64,
     pub gap_y: f64,
     pub wall: f64,
+    /// Floor thickness in mm. Omit it to match the wall, or to use 1.2 mm with walls under 1 mm.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub floor: Option<f64>,
     pub reinforcement: f64,
     pub slope: f64,
     pub scoop: f64,
@@ -84,6 +88,20 @@ pub struct Hf {
 }
 
 impl Hf {
+    fn matching_floor(self) -> f64 {
+        if self.wall >= 1. { self.wall } else { 1.2 }
+    }
+    pub fn floor(self) -> f64 {
+        self.floor.unwrap_or(self.matching_floor())
+    }
+    pub fn set_floor(&mut self, floor: f64) {
+        self.floor = (floor != self.matching_floor()).then_some(floor);
+    }
+    /// Earlier versions cannot read these settings.
+    pub fn needs_v23(self) -> bool {
+        self.wall < 1. || self.floor.is_some()
+    }
+
     // Match the Storehouse generator in apps/generators/src/storehouse.js.
     pub fn parameters(self, mut b: Bin) -> Result<serde_json::Value, String> {
         let f = b.finish;
@@ -113,7 +131,8 @@ impl Hf {
             ("Depth pitch", self.pitch_y, 50., 60.),
             ("Height", self.height, 20., 105.),
             ("Draft", self.draft, 0., 3.),
-            ("Wall", self.wall, 1., 2.4),
+            ("Wall", self.wall, 0.8, 2.4),
+            ("Floor", self.floor(), 1., 2.4),
             ("Shelf angle", self.slope, 45., 60.),
             ("Scoop", self.scoop, 0., 40.),
             ("Width clearance", self.gap, 0.1, 8.),
@@ -142,6 +161,7 @@ impl Hf {
         let w = rim - flare - 2. * self.reinforcement;
         let d = length - flare - 2. * self.reinforcement;
         let wall = self.wall;
+        let floor = self.floor();
         if b.half[1]
             && (w <= 8.
                 || d <= 8.
@@ -152,7 +172,7 @@ impl Hf {
         }
         let front = (d - wall) / f64::from(b.rows) - wall;
         if self.scoop != 0.
-            && (self.scoop < 5. || self.scoop + 3. > front || self.scoop + wall + 3. > self.height)
+            && (self.scoop < 5. || self.scoop + 3. > front || self.scoop + floor + 3. > self.height)
         {
             return Err("Use a smaller scoop or fewer compartments across the bin.".into());
         }
@@ -282,12 +302,12 @@ impl Hf {
             );
         }
         let reach = shelf.max(if rows > 1 { pocket_depth + 2. } else { 0. });
-        if shelf > 0. && reach * self.slope.to_radians().tan() + underside + wall >= self.height {
+        if shelf > 0. && reach * self.slope.to_radians().tan() + underside + floor >= self.height {
             return Err("Reduce the shelf angle or tape width.".into());
         }
         Ok(serde_json::json!({
             "w":w,"d":d,"baseBevel":if self.case==Case::Large{2.}else{0.35},
-            "reinforcement":self.reinforcement,"h":self.height,"wall":wall,"flare":flare,"cols":b.columns,"rows":b.rows,
+            "reinforcement":self.reinforcement,"h":self.height,"wall":wall,"floorThickness":floor,"flare":flare,"cols":b.columns,"rows":b.rows,
             "ledge":shelf,"scoop":self.scoop,"label":style,"centers":centers,"shelfWidth":if full{0.}else{pocket+2.},
             "labelCols":cols,"labelRows":rows,"slope":self.slope,"pocketWidth":pocket,"pocketDepth":pocket_depth,
             "shelfDrop":drop,"recess":recess,"setback":setback
@@ -445,6 +465,109 @@ mod tests {
             }
         }
     }
+    // Cast a vertical ray through one compartment and a horizontal one through the divider.
+    fn sections(mesh: &scad_engine::Mesh, axis: usize, at: [f64; 2]) -> Vec<f64> {
+        let [i, j] = [(axis + 1) % 3, (axis + 2) % 3];
+        let mut hits: Vec<f64> = mesh
+            .triangles
+            .iter()
+            .filter_map(|t| {
+                let [a, b, c] = t.map(|v| mesh.vertices[v as usize]);
+                let cross = |p: [f64; 3], q: [f64; 3]| {
+                    (p[i] - at[0]) * (q[j] - at[1]) - (q[i] - at[0]) * (p[j] - at[1])
+                };
+                let (u, v, w) = (cross(b, c), cross(c, a), cross(a, b));
+                let area = u + v + w;
+                (area.abs() > 1e-9 && [u, v, w].iter().all(|n| n / area >= -1e-8))
+                    .then(|| (u * a[axis] + v * b[axis] + w * c[axis]) / area)
+            })
+            .collect();
+        hits.sort_by(f64::total_cmp);
+        hits.dedup_by(|a, b| (*a - *b).abs() < 1e-6);
+        hits
+    }
+
+    #[test]
+    fn wall_and_floor_are_independent_in_the_printed_mesh() {
+        let mut engine = Engine::default();
+        for (wall, floor, expected) in [
+            (0.8, None, 1.2),
+            (1.2, None, 1.2),
+            (1.6, None, 1.6),
+            (0.8, Some(2.), 2.),
+            (1.6, Some(1.2), 1.2),
+        ] {
+            for case in [Case::Medium, Case::Legacy, Case::Large] {
+                let mut b = case.bin();
+                b.width = 2;
+                b.columns = 2;
+                b.finish.label = Label::None;
+                let h = b.hf.as_mut().unwrap();
+                h.wall = wall;
+                h.floor = floor;
+                let geometry = b.render(&mut engine, &|| false).unwrap();
+                let Geometry::Solid(mesh) = geometry.as_ref() else {
+                    panic!()
+                };
+                let up = sections(mesh, 2, [15.3, 0.7]);
+                assert!(
+                    (up[1] - expected).abs() < 0.001,
+                    "{case:?} {wall} {floor:?} {up:?}"
+                );
+                let across = sections(mesh, 0, [0.7, 20.3]);
+                let half = across.iter().copied().find(|x| *x > 0.).unwrap();
+                assert!(
+                    (half - wall / 2.).abs() < 0.001,
+                    "{case:?} {wall} {across:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn thin_walls_need_a_floor_they_can_print_and_a_new_project_version() {
+        let save = |b: Bin| {
+            let dir = tempfile::tempdir().unwrap();
+            let path = dir.path().join("Walls.mwb");
+            let p = Project {
+                bin: b,
+                ..Default::default()
+            };
+            project::save(&path, &p).unwrap();
+            assert_eq!(project::open(&path).unwrap(), p);
+            let v: serde_json::Value =
+                serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+            (v["version"].as_u64().unwrap(), v["bin"]["hf"].clone())
+        };
+        let mut b = Case::Medium.bin();
+        b.hf.as_mut().unwrap().wall = 1.6;
+        let (version, hf) = save(b.clone());
+        assert!(version < 23 && hf.get("floor").is_none());
+        b.hf.as_mut().unwrap().set_floor(1.2);
+        let (version, hf) = save(b.clone());
+        assert_eq!((version, hf["floor"].as_f64()), (23, Some(1.2)));
+        b.hf.as_mut().unwrap().wall = 0.8;
+        b.hf.as_mut().unwrap().set_floor(1.2);
+        assert_eq!(b.hf.unwrap().floor, None);
+        assert_eq!(save(b.clone()).0, 23);
+        b.hf.as_mut().unwrap().wall = 0.79;
+        assert!(b.validate().is_err());
+        b.hf.as_mut().unwrap().wall = 0.8;
+        b.hf.as_mut().unwrap().floor = Some(0.8);
+        assert!(b.validate().is_err());
+    }
+
+    #[test]
+    fn thin_walls_leave_room_that_standard_walls_do_not() {
+        // A half-depth bin with a back snap label just clears the 9 mm limit.
+        let mut b = Case::Medium.bin();
+        b.set_half_units([2, 1]);
+        b.finish.label = Label::Snap;
+        assert!(b.validate().unwrap_err().contains("9 mm"));
+        b.hf.as_mut().unwrap().wall = 0.8;
+        b.validate().unwrap();
+    }
+
     #[test]
     fn reject_invalid_hf_settings() {
         let mut narrow = Case::Medium.bin();
