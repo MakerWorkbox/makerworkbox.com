@@ -921,8 +921,11 @@ test('HF old medium floor and scoop stay at 1.2 mm for both divider presets', as
       label:'v2', scoop:18, wall, floorThickness:1.2};
     const points = checkMesh(render(engine,caseSource,s,storehouse));
     assert(points.some(([, , z]) => Math.abs(z - 1.2) < 0.001));
-    for (const sign of [-1,1])
-      assert(points.some(([x,,z]) => Math.abs(x - sign * wall/2) < 0.001 && Math.abs(z-s.height) < 0.001));
+    // The divider stops at the label shelf, 1.5 mm below the rim.
+    for (const sign of [-1,1]) {
+      const top = Math.max(...points.filter(([x]) => Math.abs(x - sign * wall/2) < 0.001).map(([, , z]) => z));
+      assert(Math.abs(top - (s.height - 1.5)) < 0.001, wall + ' mm divider top is ' + top);
+    }
     assert.equal(storehouse(s).rimW, 80.45);
   }
 });
