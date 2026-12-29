@@ -1,0 +1,4 @@
+interface:
+  display_name: "Maker Workbox · Verification"
+  short_description: "Verify native UI parity and exported project files"
+  default_prompt: "Use $makerworkbox-verify to verify the changed Maker Workbox workflow with rendered fixtures and independent file checks."

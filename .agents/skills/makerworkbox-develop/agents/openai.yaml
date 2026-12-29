@@ -1,0 +1,4 @@
+interface:
+  display_name: "Maker Workbox · Development"
+  short_description: "Implement Rust workbenches and shared SCAD controls"
+  default_prompt: "Use $makerworkbox-develop to port the requested Maker Workbox control to the correct Rust owner and preserve its behavior."

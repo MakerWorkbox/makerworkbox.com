@@ -1,0 +1,4 @@
+interface:
+  display_name: "Maker Workbox · Testing"
+  short_description: "Run focused and full Maker Workbox regression tests"
+  default_prompt: "Use $makerworkbox-test to reproduce the Maker Workbox regression, add a focused test, and run the relevant suites."
