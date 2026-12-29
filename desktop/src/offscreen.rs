@@ -102,6 +102,40 @@ pub(super) fn capture(
             assert_eq!(h.state().tab, Tab::Baseplates);
         }
     }
+    if let Ok(name) = std::env::var("MWB_TEST_MODEL") {
+        shell::navigate(&h.ctx, Tab::Gallery);
+        h.run_steps(6);
+        frame(&gpu, &h.ctx, h.output())
+            .save(root.join("models.png"))
+            .unwrap();
+        h.get_by_role_and_label(egui::accesskit::Role::Button, name.as_str())
+            .click();
+        h.run_steps(4);
+        assert_eq!(h.state().tab, Tab::Document);
+        for _ in 0..120 {
+            h.step();
+            if h.state()
+                .custom
+                .as_ref()
+                .is_some_and(customizer::Design::ready)
+            {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(75));
+        }
+        assert!(
+            h.state()
+                .custom
+                .as_ref()
+                .is_some_and(customizer::Design::ready)
+        );
+        h.run_steps(4);
+        frame(&gpu, &h.ctx, h.output())
+            .save(root.join("local-model.png"))
+            .unwrap();
+        shell::navigate(&h.ctx, Tab::Scad);
+        h.run_steps(6);
+    }
     h.set_size(egui::vec2(780., 560.));
     h.run_steps(6);
     frame(&gpu, &h.ctx, h.output())

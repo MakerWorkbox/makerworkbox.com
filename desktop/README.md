@@ -10,6 +10,12 @@ Select **Export** on the toolbar to save the solid as STL or single-material 3MF
 
 In **Cases**, select **Stacking tool case** for a solid stacking lid and bin retainers. The preset uses clip latches below 9 U total height and draw latches at 9 U or more. Cases at least two cells deep also get side stacking clips. You can change the hardware after applying the preset.
 
+## Use a desktop model library
+
+In the Customizer **Model** tab, choose **Open > Models folder**. Put your top-level `.scad` files there. Keep any relative dependencies in subfolders. Return to **Model** and select a file under **My models**. Choose **Open > Refresh models** to rescan the folder.
+
+On Windows the folder is `%LOCALAPPDATA%\MakerWorkbox\Models`. All desktop projects for your Windows account share it. Files stay on this computer. Selecting a model loads it into the Customizer. Saving a design leaves the source file unchanged.
+
 ## Work with projects
 
 Use **File > Save** (Ctrl+S) to save an editable `.mwb` project. Use **Save as** (Ctrl+Shift+S) for another copy. Open a project with Ctrl+O or select **File > Recent**. To open a project from Windows Explorer, choose **Open with** and select Maker Workbox Desktop. After an interruption, check Home for recovery copies and save the one you want to keep.
