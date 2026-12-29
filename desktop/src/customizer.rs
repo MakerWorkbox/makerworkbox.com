@@ -70,6 +70,7 @@ enum EditorSource {
 
 pub struct Design {
     sample: bool,
+    in_library: bool,
     editor_source: Option<EditorSource>,
     doc: Arc<Document>,
     github: Option<String>,
@@ -93,6 +94,7 @@ impl Design {
     fn new(ctx: &egui::Context, doc: Document, values: Overrides) -> Self {
         Self {
             sample: false,
+            in_library: false,
             editor_source: None,
             doc: Arc::new(doc),
             github: None,
@@ -336,6 +338,8 @@ bracket();"#;
     fn model_detail(&self) -> String {
         let source = if self.sample {
             "Sample"
+        } else if self.in_library {
+            "My models"
         } else if self.github.is_some() {
             "GitHub"
         } else if self.editor_source.is_some() {
@@ -468,13 +472,23 @@ impl Desktop {
         else {
             return Ok(());
         };
+        self.open_scad_file(ctx, &path)
+    }
+    fn open_scad_file(
+        &mut self,
+        ctx: &egui::Context,
+        path: &std::path::Path,
+    ) -> Result<(), String> {
+        let root = path.parent().ok_or("Select a local file.")?;
         let doc = Document::open(
-            path.parent().ok_or("Select a local file.")?,
+            root,
             path.file_name()
                 .and_then(|n| n.to_str())
                 .ok_or("Invalid file name.")?,
         )?;
-        self.accept_design(ctx, (doc, Overrides::new()), None);
+        let mut design = Design::new(ctx, doc, Overrides::new());
+        design.in_library = library::models_dir().is_ok_and(|dir| root == dir);
+        self.install_design(ctx, design);
         Ok(())
     }
     pub(crate) fn download_progress(&mut self, ctx: &egui::Context) {
@@ -567,6 +581,9 @@ impl Desktop {
         };
         if current != next && next != 2 {
             self.source.models = next == 0;
+            if next == 0 {
+                self.source.library.scanned = false;
+            }
             if local {
                 self.tab = if next == 0 {
                     Tab::Gallery

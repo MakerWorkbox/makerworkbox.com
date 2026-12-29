@@ -2,8 +2,82 @@
 use super::*;
 use egui::{Color32, Rect, RichText, Stroke, vec2};
 
+pub(super) fn models_dir() -> Result<std::path::PathBuf, String> {
+    dirs::data_local_dir()
+        .map(|root| root.join("MakerWorkbox/Models"))
+        .ok_or_else(|| "The local application data folder is unavailable.".into())
+}
+
+fn scan_models(root: &std::path::Path) -> Result<Vec<String>, String> {
+    let entries = match std::fs::read_dir(root) {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(format!("Could not read the models folder. {e}")),
+    };
+    let mut names = Vec::new();
+    for item in entries {
+        let file = item.map_err(|e| e.to_string())?;
+        if file.file_type().map_err(|e| e.to_string())?.is_file()
+            && file
+                .path()
+                .extension()
+                .is_some_and(|s| s.eq_ignore_ascii_case("scad"))
+            && let Ok(name) = file.file_name().into_string()
+        {
+            names.push(name);
+        }
+    }
+    names.sort_by_cached_key(|s| s.to_lowercase());
+    Ok(names)
+}
+
+fn show_folder() -> Result<(), String> {
+    let dir = models_dir()?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let command = if cfg!(windows) {
+        "explorer.exe"
+    } else if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    };
+    std::process::Command::new(command)
+        .arg(dir)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+#[test]
+fn discover_only_top_level_scad_files() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir(dir.path().join("parts.scad")).unwrap();
+    for name in ["bolt.scad", "Axle.SCAD", "data.stl"] {
+        std::fs::write(dir.path().join(name), "cube(1);").unwrap();
+    }
+    assert_eq!(scan_models(dir.path()).unwrap(), ["Axle.SCAD", "bolt.scad"]);
+}
+
+#[test]
+#[ignore = "Requires a selected local library file"]
+fn render_library_model() {
+    let root = models_dir().unwrap();
+    let name = std::env::var("MWB_TEST_MODEL").unwrap();
+    assert!(scan_models(&root).unwrap().contains(&name));
+    let doc = Document::open(&root, &name).unwrap();
+    println!("{} parameters", doc.parameters().len());
+    assert!(!doc.parameters().is_empty());
+    let outcome = doc.render(&Overrides::new(), true, &|| false).unwrap();
+    assert!(
+        matches!(outcome.rendered.geometry.as_deref(), Some(Geometry::Solid(mesh)) if !mesh.vertices.is_empty())
+    );
+}
+
 #[derive(Default)]
 pub(super) struct Browser {
+    files: Vec<String>,
+    scan_error: Option<String>,
+    pub(super) scanned: bool,
     query: String,
     cursor: usize,
     pub(super) github: bool,
@@ -12,6 +86,7 @@ pub(super) struct Browser {
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Target {
+    Library(usize),
     Builtin(Tab, bool),
     Editor(usize),
     Document,
@@ -35,6 +110,7 @@ impl Model {
     }
     fn group(&self) -> &'static str {
         match self.target {
+            Target::Library(_) => "My models",
             Target::Builtin(..) => "Built-in models",
             Target::Document | Target::Sample => "SCAD model",
             Target::Editor(_) => "Open in SCAD Editor",
@@ -194,6 +270,8 @@ impl Browser {
                 for (label, icon, choice) in [
                     ("SCAD file…", Icon::FileCode, Action::File(false)),
                     ("Saved design…", Icon::FileBox, Action::File(true)),
+                    ("Models folder…", Icon::FileBox, Action::Folder),
+                    ("Refresh models", Icon::FileCode, Action::Refresh),
                 ] {
                     if ui.button((icon.image(ui), label)).clicked() {
                         open = Some(choice);
@@ -245,6 +323,8 @@ impl Browser {
 }
 
 enum Action {
+    Folder,
+    Refresh,
     File(bool),
     Github,
 }
@@ -252,6 +332,36 @@ enum Action {
 impl Desktop {
     pub(super) fn model_library(&mut self, ui: &mut Ui, local: bool) {
         let mut models: Vec<_> = builtins(self.tab, self.history.bin().hf.is_some()).collect();
+        let library = &mut self.source.library;
+        if !library.scanned
+            || ui.input(|i| {
+                i.events
+                    .iter()
+                    .any(|e| matches!(e, egui::Event::WindowFocused(true)))
+            })
+        {
+            library.scanned = true;
+            library.scan_error = models_dir()
+                .and_then(|dir| scan_models(&dir))
+                .map(|files| library.files = files)
+                .err();
+        }
+        if let Some(e) = &library.scan_error {
+            ui.colored_label(ui.visuals().error_fg_color, e);
+        }
+        let current = self.custom.as_ref().filter(|d| d.in_library);
+        for (i, name) in library.files.iter().enumerate() {
+            if current.is_some_and(|d| d.doc.entry() == name) {
+                continue;
+            }
+            models.push(Model {
+                thumbnail: None,
+                name: name.clone(),
+                detail: "Local SCAD file".into(),
+                active: false,
+                target: Target::Library(i),
+            });
+        }
         if let Some(d) = &self.custom {
             models.push(Model {
                 thumbnail: d.art.as_ref().map(|art| art.id()),
@@ -286,6 +396,15 @@ impl Desktop {
         }
         let target = self.source.library.list(ui, &models);
         match self.source.library.open.take() {
+            Some(Action::Folder) => {
+                self.error = show_folder().err();
+                return;
+            }
+            Some(Action::Refresh) => {
+                self.source.library.scanned = false;
+                ui.ctx().request_repaint();
+                return;
+            }
             Some(Action::File(reopen)) => {
                 self.error = self.choose(ui.ctx(), reopen).err();
                 return;
@@ -301,6 +420,13 @@ impl Desktop {
         }
         if let Some(target) = target {
             match target {
+                Target::Library(index) => {
+                    let name = &self.source.library.files[index];
+                    match models_dir().map(|root| root.join(name)) {
+                        Ok(path) => self.error = self.open_scad_file(ui.ctx(), &path).err(),
+                        Err(e) => self.error = Some(e),
+                    }
+                }
                 Target::Builtin(tab, hf) => {
                     if tab == Tab::Bins
                         && (self.history.bin().hf.is_some() != hf)
