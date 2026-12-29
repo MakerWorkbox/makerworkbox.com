@@ -1,3 +1,4 @@
+pub mod shape;
 use crate::bin::{Bin, Finish, Label, Placement};
 use rmcp::schemars::{self, JsonSchema};
 use serde::{Deserialize, Serialize};
@@ -9,6 +10,10 @@ pub enum Case {
     Large,
 }
 impl Case {
+    pub fn offers_half_depth(self) -> bool {
+        matches!(self, Self::Medium | Self::Legacy)
+    }
+
     pub fn name(self) -> &'static str {
         match self {
             Self::Medium => "HF medium · New",

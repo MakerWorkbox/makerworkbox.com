@@ -12,6 +12,10 @@ pub struct Source {
     download: Option<github::Download>,
 }
 impl Source {
+    pub(crate) fn show_controls(&mut self) {
+        self.models = false;
+        self.compact_preview = Some(false);
+    }
     pub(crate) fn for_capture(show_import: bool) -> Self {
         let mut source = Self::default();
         source.library.github = show_import;

@@ -19,6 +19,7 @@ pub struct QueueView {
     pub saving: Option<std::sync::mpsc::Receiver<Result<String, String>>>,
     saved: Option<String>,
     pub mesh: Option<Arc<Geometry>>,
+    metrics: Option<crate::inspect::Metrics>,
     view: SolidView,
 }
 impl QueueView {
@@ -34,6 +35,7 @@ impl QueueView {
             saving: None,
             saved: None,
             mesh: None,
+            metrics: None,
             view: SolidView::default(),
         }
     }
@@ -233,6 +235,7 @@ impl Desktop {
         if q.requested != Some(key) {
             q.generation += 1;
             q.mesh = None;
+            q.metrics=None;
             if q.requested.is_some_and(|(_, page)| page != q.page) {
                 q.view.fit();
             }
@@ -265,6 +268,9 @@ impl Desktop {
                         frame.wgpu_render_state().ok_or("GPU unavailable.")?,
                         mesh.clone(),
                     )?;
+                    if let Geometry::Solid(m) = mesh.as_ref() {
+                        q.metrics = Some(m.into());
+                    }
                     q.mesh = Some(mesh);
 
                     Ok(())
@@ -363,6 +369,9 @@ impl Desktop {
                         .clicked()
                     {
                         page += 1;
+                    }
+                    if let Some(metrics) = q.metrics {
+                        self.inspect.print.button(ui, metrics);
                     }
 
                 });

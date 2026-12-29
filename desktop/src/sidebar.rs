@@ -1,14 +1,34 @@
+pub(crate) mod hf_picker;
 use crate::{
     Desktop,
     bin::{Bin, Label, Lip, Placement},
     hf::{Case, Distribution},
+    inspect::Target,
 };
 use eframe::egui::{self, Align, Color32, Frame, Layout, RichText, Sense, StrokeKind, Ui, vec2};
 use workbox_cad_ui::theme::{accent, stepper, toggle};
 
-fn section(ui: &mut Ui, title: &str, content: impl FnOnce(&mut Ui)) {
-    crate::shell::section(ui, title);
+fn section(ui: &mut Ui, title: &str, summary: String, content: impl FnOnce(&mut Ui)) {
+    let key = ui.scope_id().with("bin-selection");
+    let selected = ui.data(|d| d.get_temp::<(Target, bool)>(key));
+    let start = ui.next_widget_position();
+    let active = selected.is_some_and(|(target, _)| target.title() == title);
+    if !crate::shell::group(
+        ui,
+        title,
+        summary,
+        active && selected.is_some_and(|(_, jump)| jump),
+    ) {
+        return;
+    }
     content(ui);
+    if active {
+        ui.painter().vline(
+            start.x - 5.,
+            start.y + 5. ..=ui.next_widget_position().y,
+            (2., accent(ui)),
+        );
+    }
 }
 
 #[test]
@@ -60,15 +80,42 @@ pub(crate) fn tool_editor(ui: &mut Ui, bin: &mut Bin) -> bool {
     true
 }
 
+pub(crate) fn grid_half_sizes(ui: &mut Ui, current: Option<[u8; 2]>) -> Option<[u8; 2]> {
+    ui.small(if current.is_some() {
+        "Half-cell sizes"
+    } else {
+        "Add a half-cell bin"
+    });
+    let mut picked = None;
+    ui.columns(3, |cols| {
+        for (col, span) in cols.iter_mut().zip([[1u8, 2], [2, 1], [1, 1]]) {
+            let [w, d] = span.map(|n| f32::from(n) / 2.);
+            let button = egui::Button::selectable(current == Some(span), format!("{w} × {d}"));
+            if col
+                .add_sized([col.available_width(), 28.], button)
+                .on_hover_text(format!(
+                    "{} × {} mm grid space · 21 mm feet",
+                    w * 42.,
+                    d * 42.
+                ))
+                .clicked()
+            {
+                picked = Some(span);
+            }
+        }
+    });
+    picked
+}
+
 fn footprint(ui: &mut Ui, bin: &mut Bin) {
+    if let Some(span) = grid_half_sizes(ui, Some(bin.half_units())) {
+        bin.set_half_units(span);
+    }
     let width = ui.available_width();
     let gap = 5.;
-    let n = if bin.hf.is_some() { 10u8 } else { 7 };
+    let n = 7u8;
     let side = f32::from(n);
-    let cell = vec2(
-        (width - gap * (side - 1.)) / side,
-        if n == 10 { 16. } else { 21. },
-    );
+    let cell = vec2((width - gap * (side - 1.)) / side, 21.);
     let (area, _) = ui.allocate_exact_size(
         vec2(width, cell.y * side + (side - 1.) * gap),
         Sense::hover(),
@@ -97,7 +144,7 @@ fn footprint(ui: &mut Ui, bin: &mut Bin) {
             egui::WidgetInfo::selected(
                 egui::Role::RadioButton,
                 true,
-                (x, y) == (bin.width, bin.depth),
+                [2 * x, 2 * y] == bin.half_units(),
                 format!("{x} × {y}"),
             )
         });
@@ -238,6 +285,22 @@ impl Desktop {
             .show(ui, |ui| {
                 Frame::new().show(ui, |ui| {
                     let previous = bin.hf.map(|h| h.case);
+                    // The same section helpers also draw the Planner. Scope the
+                    // selection to this bin editor and scroll only on a new pick.
+                    let key = ui.scope_id().with("bin-selection");
+                    let selection = self.inspect.selection(self.history.revision());
+                    ui.data_mut(|d| {
+                        d.remove::<(Target, bool)>(key);
+                        if let Some(selected) = selection {
+                            d.insert_temp(key, selected);
+                        }
+                        if let Some((Target::Shelf(Some(index)), true)) = selection {
+                            d.insert_temp(
+                                ui.scope_id().with(("bin-label-index", previous.is_some())),
+                                index,
+                            );
+                        }
+                    });
                     let mut system = previous;
                     choice(
                         ui,
@@ -258,7 +321,7 @@ impl Desktop {
                         self.bin_label_controls(ui, &bin);
                         return;
                     }
-                    section(ui, "Dimensions", |ui| {
+                    section(ui, "Dimensions", bin.size_label(), |ui| {
                         ui.columns(3, |cols| {
                             grid_size(cols, &mut bin);
                             stepper(&mut cols[2], "Height", &mut bin.height, 20);
@@ -290,28 +353,61 @@ fn number(ui: &mut Ui, label: &str, v: &mut f64, range: std::ops::RangeInclusive
 }
 
 pub(crate) fn hf_size(cols: &mut [Ui], b: &mut Bin) {
-    stepper(&mut cols[0], "Width", &mut b.width, 10);
+    let [w, d] = crate::layout::Layout::for_case(b.hf.unwrap().case).grid();
+    let w = w.max(b.width);
+    stepper(&mut cols[0], "Width", &mut b.width, w);
+    if !b.hf.unwrap().case.offers_half_depth() && !b.half[1] {
+        let d = d.max(b.depth);
+        stepper(&mut cols[1], "Depth", &mut b.depth, d);
+        return;
+    }
     let mut span = b.half_units();
-    workbox_cad_ui::theme::scaled_stepper(&mut cols[1], "Depth", &mut span[1], 20, 2);
+    let max = (2 * d).max(span[1]);
+    workbox_cad_ui::theme::scaled_stepper(&mut cols[1], "Depth", &mut span[1], max, 2);
     b.set_half_units(span);
 }
 
-fn hf_controls(ui: &mut Ui, b: &mut Bin) {
-    section(ui, "Dimensions", |ui| {
-        ui.columns(2, |cols| hf_size(cols, b));
-        if ui
-            .selectable_label(b.half_units() == [2, 1], "1 × 0.5  ·  Split long edge")
+pub(crate) fn half_bin_preset(ui: &mut Ui, b: &mut Bin) -> bool {
+    if b.hf.unwrap().case.offers_half_depth()
+        && ui
+            .selectable_label(b.half_units() == [2, 1], "Half bin · 1 × 0.5")
+            .on_hover_text("Set the bin to one cell wide and half a cell deep.")
             .clicked()
-        {
-            b.set_half_units([2, 1]);
+    {
+        b.set_half_units([2, 1]);
+        return true;
+    }
+    false
+}
+
+fn hf_controls(ui: &mut Ui, b: &mut Bin) {
+    let case = b.hf.unwrap().case;
+    if b.shape.is_some() {
+        section(ui, "Dimensions", b.size_label(), |ui| {
+            ui.label(b.size_label());
+        });
+        if let Some(mask) = hf_picker::editor(ui, case, b.shape, 0) {
+            b.shape = Some(mask);
         }
-        footprint(ui, b);
+        if ui.button("New rectangular bin").clicked() {
+            *b = case.bin();
+        }
+        return;
+    }
+    section(ui, "Dimensions", b.size_label(), |ui| {
+        ui.columns(2, |cols| hf_size(cols, b));
+        half_bin_preset(ui, b);
+        hf_picker::rectangle(ui, b);
         let h = b.hf.as_ref().unwrap();
         ui.small(format!(
             "{} × {} mm pitch  ·  {} mm high",
             h.pitch_x, h.pitch_y, h.height
         ));
     });
+    if let Some(mask) = hf_picker::editor(ui, case, None, 0) {
+        *b = crate::hf::shape::tile(case, mask).bin;
+        return;
+    }
     hf_details(ui, b);
 }
 
@@ -391,26 +487,31 @@ pub(crate) fn hf_details(ui: &mut Ui, b: &mut Bin) {
     let solid = tool_editor(ui, b);
     if !solid {
         let h = b.hf.as_mut().unwrap();
-        section(ui, "Interior", |ui| {
-            ui.columns(2, |cols| {
-                stepper(&mut cols[0], "Columns", &mut b.columns, 10);
-                stepper(&mut cols[1], "Rows", &mut b.rows, 10);
-            });
-            let mut scoop = h.scoop > 0.;
-            toggle(ui, "Finger scoop", &mut scoop);
-            if scoop {
-                if h.scoop == 0. {
-                    h.scoop = 5.;
+        section(
+            ui,
+            "Interior",
+            format!("{} × {} sections", b.columns, b.rows),
+            |ui| {
+                ui.columns(2, |cols| {
+                    stepper(&mut cols[0], "Columns", &mut b.columns, 10);
+                    stepper(&mut cols[1], "Rows", &mut b.rows, 10);
+                });
+                let mut scoop = h.scoop > 0.;
+                toggle(ui, "Finger scoop", &mut scoop);
+                if scoop {
+                    if h.scoop == 0. {
+                        h.scoop = 5.;
+                    }
+                    number(ui, "Radius (mm)", &mut h.scoop, 5.0..=40., 0.5);
+                } else {
+                    h.scoop = 0.;
                 }
-                number(ui, "Radius (mm)", &mut h.scoop, 5.0..=40., 0.5);
-            } else {
-                h.scoop = 0.;
-            }
-        });
+            },
+        );
         let before = b.clone();
         let h = b.hf.as_mut().unwrap();
         let f = &mut b.finish;
-        section(ui, "Label shelf", |ui| {
+        section(ui, "Label shelf", format!("{:?}", f.label), |ui| {
             choice(
                 ui,
                 "Type",
@@ -520,14 +621,19 @@ pub(crate) fn grid_details(ui: &mut Ui, bin: &mut Bin) {
     bin.columns = bin.columns.min(bin.width);
     bin.rows = bin.rows.min(bin.depth);
 
-    section(ui, "Interior", |ui| {
-        ui.columns(2, |cols| {
-            stepper(&mut cols[0], "Columns", &mut bin.columns, bin.width);
-            stepper(&mut cols[1], "Rows", &mut bin.rows, bin.depth);
-        });
-        toggle(ui, "Finger scoop", &mut bin.scoop);
-    });
-    section(ui, "Label shelf", |ui| {
+    section(
+        ui,
+        "Interior",
+        format!("{} × {} sections", bin.columns, bin.rows),
+        |ui| {
+            ui.columns(2, |cols| {
+                stepper(&mut cols[0], "Columns", &mut bin.columns, bin.width);
+                stepper(&mut cols[1], "Rows", &mut bin.rows, bin.depth);
+            });
+            toggle(ui, "Finger scoop", &mut bin.scoop);
+        },
+    );
+    section(ui, "Label shelf", format!("{:?}", bin.finish.label), |ui| {
         let f = &mut bin.finish;
         let previous = f.label;
         choice(
@@ -566,24 +672,29 @@ pub(crate) fn grid_details(ui: &mut Ui, bin: &mut Bin) {
     });
 }
 pub(crate) fn base_and_rim(ui: &mut Ui, bin: &mut Bin) {
-    section(ui, "Base and rim", |ui| {
-        choice(
-            ui,
-            "Stacking lip",
-            &mut bin.finish.lip,
-            &[
-                (Lip::Standard, "Standard"),
-                (Lip::Reduced, "Reduced"),
-                (Lip::Minimum, "Minimum"),
-                (Lip::None, "None"),
-            ],
-        );
-        if bin.finish.lip != Lip::None {
-            toggle(ui, "Anti-slide notches", &mut bin.finish.notches);
-        }
-        toggle(ui, "Magnet pockets  ·  6.5 × 2.4 mm", &mut bin.magnets);
-        toggle(ui, "Screw holes  ·  3 × 6 mm", &mut bin.screws);
-    });
+    section(
+        ui,
+        "Base and rim",
+        format!("{:?} lip", bin.finish.lip),
+        |ui| {
+            choice(
+                ui,
+                "Stacking lip",
+                &mut bin.finish.lip,
+                &[
+                    (Lip::Standard, "Standard"),
+                    (Lip::Reduced, "Reduced"),
+                    (Lip::Minimum, "Minimum"),
+                    (Lip::None, "None"),
+                ],
+            );
+            if bin.finish.lip != Lip::None {
+                toggle(ui, "Anti-slide notches", &mut bin.finish.notches);
+            }
+            toggle(ui, "Magnet pockets  ·  6.5 × 2.4 mm", &mut bin.magnets);
+            toggle(ui, "Screw holes  ·  3 × 6 mm", &mut bin.screws);
+        },
+    );
 }
 
 fn inline_label(ui: &mut Ui, history: &mut crate::project::History) -> Result<(), String> {

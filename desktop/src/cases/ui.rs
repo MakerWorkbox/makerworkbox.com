@@ -148,7 +148,7 @@ impl Desktop {
                             && !p.tiles.is_empty()
                         {
                             let n = p.tiles.len();
-                            let cells=p.used_cells();
+                            let cells = p.used_cells();
                             ui.weak(format!(
                                 "{n} {} · {cells} cells",
                                 if n == 1 { "bin" } else { "bins" }
@@ -542,7 +542,19 @@ impl Workbench {
 }
 impl Design {
     fn dimensions(&mut self, ui: &mut Ui) {
-        shell::section(ui, "Case dimensions");
+        if !shell::group(
+            ui,
+            "Case dimensions",
+            format!(
+                "{} × {} · {} U",
+                self.width,
+                self.depth,
+                self.bottom + self.lid
+            ),
+            false,
+        ) {
+            return;
+        }
         for row in [
             [
                 ("Width", &mut self.width, 1, 12),
@@ -573,69 +585,121 @@ impl Design {
         ));
     }
     fn controls(&mut self, ui: &mut Ui) {
-        shell::section(ui, "Lid");
-        for (clear, labels) in [
-            (false, ["Smooth", "Stacking"]),
-            (true, ["Clear acrylic", "Clear stacking"]),
-        ] {
-            ui.columns(2, |cols| {
-                for ((col, name), stack) in cols.iter_mut().zip(labels).zip([false, true]) {
-                    let selected = (self.window, self.stack) == (clear, stack);
-                    if col
-                        .add_sized(
-                            [col.available_width(), 29.],
-                            shell::option_button(col, selected, name),
-                        )
-                        .clicked()
-                    {
-                        self.window = clear;
-                        self.stack = stack;
-                    }
-                }
-            });
-        }
-        if self.stack && self.window {
-            self.lid = self.lid.max(2);
-        }
-        if self.stack {
-            toggle(ui, "Hold bins in place", &mut self.hold_bins);
-        }
-        if self.window {
-            for (name, v, low, high) in [
-                ("Sheet", &mut self.sheet, 1., 3.),
-                ("Gap per side", &mut self.play, 0.1, 0.6),
-                ("Layer", &mut self.layer, 0.1, 0.32),
-            ] {
-                shell::field_response(ui, name, |ui| {
-                    ui.add_sized(
-                        [ui.available_width(), 29.],
-                        DragValue::new(v)
-                            .range(low..=high)
-                            .speed(0.01)
-                            .suffix(" mm"),
-                    )
-                });
-            }
-            if !self.stack {
-                toggle(ui, "Grid over acrylic", &mut self.bars);
-            }
-            let after = self.insertion().after;
-            let height = f64::from(after) * self.layer;
-            let x = u16::from(self.width) * 42 - 14;
-            let y = u16::from(self.depth) * 42 - 14;
-            egui::Frame::group(ui.style()).show(ui, |ui| {
-                ui.strong(format!("Pause after layer {after}  ·  Z {height:.3} mm"));
-                ui.label(format!("{x} × {y} mm acrylic  ·  R3 corners"));
-                ui.weak("Check the pause in the slicer. Add it manually for STL.");
-                ui.collapsing("Insertion instructions", |ui| {
-                    ui.label(self.pause());
-                });
-            });
-        }
-        shell::section(ui, "Hardware");
         let draw = self.bottom + self.lid >= 9;
+        let latch = if draw { "draw" } else { "clip" };
+        let linked = self.depth >= 2;
+        let active = self.stack
+            && !self.window
+            && self.hold_bins
+            && (!linked || self.clips)
+            && self.latch == latch;
+        if self.insert.is_some() && (!self.stack || self.latch != latch) {
+            ui.weak(
+                "Applying this style detaches the custom nameplate. You can reapply it in Labels.",
+            );
+        }
+        let description = format!(
+            "Solid stacking lid, bin retainers and {latch} latches{}",
+            if linked {
+                " with side stacking clips."
+            } else {
+                ". Side clips need two cells of depth."
+            }
+        );
+        if ui
+            .add_sized(
+                [ui.available_width(), 29.],
+                shell::option_button(ui, active, "Stacking tool case"),
+            )
+            .on_hover_text(description)
+            .clicked()
+        {
+            self.stack = true;
+            self.window = false;
+            self.hold_bins = true;
+            self.clips = linked;
+            self.latch = latch.into();
+        }
+        let lid = match (self.window, self.stack) {
+            (true, true) => "Clear stacking",
+            (true, false) => "Clear acrylic",
+            (false, true) => "Stacking",
+            _ => "Smooth",
+        };
+        if shell::group(ui, "Lid", lid, false) {
+            for (clear, labels) in [
+                (false, ["Smooth", "Stacking"]),
+                (true, ["Clear acrylic", "Clear stacking"]),
+            ] {
+                ui.columns(2, |cols| {
+                    for ((col, name), stack) in cols.iter_mut().zip(labels).zip([false, true]) {
+                        let selected = (self.window, self.stack) == (clear, stack);
+                        if col
+                            .add_sized(
+                                [col.available_width(), 29.],
+                                shell::option_button(col, selected, name),
+                            )
+                            .clicked()
+                        {
+                            self.window = clear;
+                            self.stack = stack;
+                        }
+                    }
+                });
+            }
+            if self.stack && self.window {
+                self.lid = self.lid.max(2);
+            }
+            if self.stack {
+                toggle(ui, "Hold bins in place", &mut self.hold_bins);
+            }
+            if self.window {
+                for (name, v, low, high) in [
+                    ("Sheet", &mut self.sheet, 1., 3.),
+                    ("Gap per side", &mut self.play, 0.1, 0.6),
+                    ("Layer", &mut self.layer, 0.1, 0.32),
+                ] {
+                    shell::field_response(ui, name, |ui| {
+                        ui.add_sized(
+                            [ui.available_width(), 29.],
+                            DragValue::new(v)
+                                .range(low..=high)
+                                .speed(0.01)
+                                .suffix(" mm"),
+                        )
+                    });
+                }
+                if !self.stack {
+                    toggle(ui, "Grid over acrylic", &mut self.bars);
+                }
+                let after = self.insertion().after;
+                let height = f64::from(after) * self.layer;
+                let x = u16::from(self.width) * 42 - 14;
+                let y = u16::from(self.depth) * 42 - 14;
+                egui::Frame::group(ui.style()).show(ui, |ui| {
+                    ui.strong(format!("Pause after layer {after}  ·  Z {height:.3} mm"));
+                    ui.label(format!("{x} × {y} mm acrylic  ·  R3 corners"));
+                    ui.weak("Check the pause in the slicer. Add it manually for STL.");
+                    ui.collapsing("Insertion instructions", |ui| {
+                        ui.label(self.pause());
+                    });
+                });
+            }
+        }
         if !draw {
             self.latch = "clip".into();
+        }
+        if !shell::group(
+            ui,
+            "Hardware",
+            if self.latch == "clip" {
+                "Clip latch"
+            } else {
+                "Draw latch"
+            },
+            false,
+        ) {
+            return;
         }
         shell::field(ui, "Latch", |ui| {
             ui.columns(2, |cols| {
@@ -755,6 +819,27 @@ impl Design {
 mod tests {
     use super::*;
     use egui_kittest::{Harness, kittest::Queryable};
+    #[test]
+    fn stacking_tool_case_respects_case_size() {
+        for (depth, bottom, latch) in [(1, 4, "clip"), (3, 4, "clip"), (5, 7, "draw")] {
+            let design = Design {
+                depth,
+                bottom,
+                window: true,
+                ..Design::default()
+            };
+            let mut h = Harness::new_ui_state(|ui, d: &mut Design| d.controls(ui), design);
+            h.run();
+            h.get_by_label("Stacking tool case").click();
+            h.run();
+            let d = h.state();
+            assert!(d.stack && !d.window && d.hold_bins);
+            assert_eq!(d.latch, latch);
+            assert_eq!(d.clips, depth >= 2);
+            assert_eq!((d.depth, d.bottom, d.lid), (depth, bottom, 2));
+            d.validate().unwrap();
+        }
+    }
     #[test]
     fn clear_lid_controls() {
         let mut h = Harness::new_ui_state(|ui, d: &mut Design| d.controls(ui), Design::default());

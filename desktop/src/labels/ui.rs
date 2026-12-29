@@ -194,7 +194,18 @@ fn edit(ui: &mut Ui, l: &mut Label) {
 impl Label {
     fn surface_options(&mut self, ui: &mut Ui) {
         let l = self;
-        crate::shell::section(ui, "Surface");
+        if !crate::shell::group(
+            ui,
+            "Surface",
+            match l.surface.as_str() {
+                "flush" => "Multicolor",
+                "emboss" => "Raised",
+                _ => "Recessed",
+            },
+            false,
+        ) {
+            return;
+        }
         choice(
             ui,
             &mut l.surface,
@@ -219,7 +230,18 @@ impl Label {
             .default_open(true)
             .show(ui, |ui| text_block(ui, &mut l.text1));
         ui.collapsing("Text 2", |ui| text_block(ui, &mut l.text2));
-        crate::shell::section(ui, "Symbols");
+        if !crate::shell::group(
+            ui,
+            "Symbols",
+            if l.fastener.show {
+                "Fastener"
+            } else {
+                &l.hardware
+            },
+            false,
+        ) {
+            return;
+        }
         symbols(ui, l);
     }
 

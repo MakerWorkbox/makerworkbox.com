@@ -54,3 +54,5 @@ html,body { background:#fff!important; color:#111!important; }
 .measurement-note{font-size:8pt!important;line-height:1.3!important;color:#333!important;margin:2mm 0!important;padding:0!important}
 
 .panel-grain-control{display:none!important}
+.cut-inputs,.sheet-options,.drawing-toolbar,.active-cut { display:none!important; }
+.cut-workspace,.cut-output { display:block!important;max-height:none!important;overflow:visible!important;padding:0!important; }

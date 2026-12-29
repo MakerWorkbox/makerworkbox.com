@@ -210,3 +210,72 @@ td input[aria-label$="length"],td input[aria-label$="width"],td input[aria-label
   .main-content:has(.row-editor) .tabs{margin:4px 0 10px}
   .main-content:has(.row-editor) :is(.material-colors,.plan-summary,.toolbar-actions){order:1}
 }
+
+.sheet-options summary{padding:8px 16px;color:var(--green);cursor:pointer;font-size:13px}
+.piece-link{background:none;border:0;color:var(--green);padding:4px;text-decoration:underline;cursor:pointer}
+.piece-link:disabled{color:var(--muted);text-decoration:none}
+.cut-steps{padding:0 14px 10px}
+.cut-steps h4{font-size:13px;margin:12px 0 6px}
+.cut-steps table{min-width:340px;font-size:12px}
+.cut-steps .table-scroll{max-height:200px}
+.cut-steps th,.cut-steps td{padding:3px 6px;text-align:right}
+.cut-steps th{position:sticky;top:0;background:var(--table-head)}
+.cut-steps tr{cursor:pointer}
+.cut-steps tr:hover{background:var(--hover)}
+.cut-steps tr[data-selected=true],.row-editor tr[data-selected=true]{background:var(--selected);box-shadow:inset 3px 0 var(--selected-edge)}
+.cut-output,.cut-inputs,.cut-workspace{min-width:0}
+.drawing-toolbar{display:flex;align-items:start;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.drawing-toolbar .toolbar-actions{flex-wrap:wrap}
+.drawing-toolbar .alternative-plans{max-width:100%;margin-bottom:8px}
+.drawing-toolbar .alternative-plans:has(details[open]){flex:1 0 100%}
+.drawing-toolbar summary{padding:9px 12px}
+.selection-bar{flex-wrap:wrap;overflow-wrap:anywhere}
+@media screen and (max-width:1199px){
+  .cut-workspace,.cut-inputs,.cut-output{display:contents}
+}
+@media screen and (min-width:1200px){
+  .main-content.split{padding:12px 16px}
+  .split .page-heading{margin-bottom:10px}
+  .split .project-title{font-size:22px}
+  .split .cut-workspace{display:grid;grid-template-columns:minmax(505px,44%) minmax(0,1fr);gap:16px;align-items:start}
+  .split .cut-inputs,.split .cut-output{max-height:calc(100dvh - 155px);overflow:auto;scrollbar-gutter:stable;padding:2px}
+  .split .mobile-settings{display:flex;width:100%;justify-content:start;margin-bottom:8px}
+  .split .mobile-settings span{margin-left:auto}
+  .split .mobile-settings:after{content:'+'}
+  .split .mobile-settings[aria-expanded=true]:after{content:'−'}
+  .split .mobile-settings[aria-expanded=false]+.controls{display:none}
+  .split .controls{grid-template-columns:1fr;margin-bottom:10px}
+  .split .control-group{padding:10px 12px}
+  .split .control-group+.control-group{border-left:none;border-top:1px solid var(--line)}
+  .split .content-toolbar{margin-bottom:8px}
+  .split .material-colors{margin-bottom:8px}
+  .split .material-colors summary{padding:8px 12px}
+  .split .section-heading{padding:7px 10px}
+  .split .section-heading p{display:none}
+  .split .row-editor table{display:table;min-width:540px;table-layout:fixed}
+  .split .row-editor tbody{display:table-row-group}
+  .split .row-editor thead{position:static;clip-path:none;width:auto;height:auto}
+  .split .row-editor tr{display:table-row}
+  .split .row-editor td,.split .row-editor th{display:table-cell;padding:2px 3px;text-align:right;vertical-align:middle}
+  .split .row-editor th{height:28px;font-size:11px;white-space:normal}
+  .split .row-editor :is(td,th):is(:first-child,:nth-child(2),:nth-child(3)){text-align:left}
+  .split .row-editor th:first-child{width:46px}
+  .split .row-editor th:nth-child(2){width:21%}
+  .split .row-editor th:nth-child(3){width:16%}
+  .split .row-editor th:nth-child(7){width:44px}
+  .split .row-editor th:nth-child(8),.split .row-editor th:last-child{width:36px}
+  .split .row-editor td[data-field]:before{display:none}
+  .split .row-editor td input{min-width:0!important;width:100%;padding:4px 2px;font-size:12px;text-align:inherit;text-overflow:ellipsis}
+  .split .row-editor td :is(.grain-button,.icon-button){min-width:28px;width:28px;min-height:28px;height:28px}
+  .split .row-editor .row-number{white-space:nowrap;font-size:11px}
+  .split .row-editor .row-number i{display:none}
+  .split .plan-summary{margin:0 0 8px;gap:6px 12px;padding:4px 0 8px}
+  .split .layout-title{padding:8px 12px}
+  .split .layout-title p{margin-top:3px}
+  .split .layouts{grid-template-columns:minmax(0,1fr)}
+  .split .diagram-wrap{padding:6px 12px}
+  .split .layout-card:not(.expanded) .sheet-svg{max-height:min(42dvh,390px)}
+  .split .selection-bar{position:sticky;top:0;z-index:2;gap:6px;padding:3px 7px;margin-bottom:4px}
+  .split .cut-workspace:has(.expanded){grid-template-columns:0 minmax(0,1fr);gap:0}
+  .split .cut-workspace:has(.expanded) .cut-inputs{visibility:hidden}
+}

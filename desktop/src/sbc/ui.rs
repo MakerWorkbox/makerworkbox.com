@@ -111,7 +111,14 @@ impl Design {
         choice(ui, "Output", &mut self.part, &PARTS.map(|p| p.1));
         let (_, _, w, d, h) = BOARDS[self.board];
         ui.separator();
-        shell::section(ui, "Expansion layers");
+        if !shell::group(
+            ui,
+            "Expansion layers",
+            format!("{} layers", self.layers.len()),
+            false,
+        ) {
+            return;
+        }
         let mut remove = None;
         let mut height = h;
         let mut total = self.layers.iter().map(|l| l.rise).sum::<f64>();

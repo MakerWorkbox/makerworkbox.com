@@ -201,7 +201,7 @@ impl Desktop {
         self.project_bar(ui);
         shell::tools(ui, self.mark.id(), Tab::Home, |ui| {
             ui.strong("Project");
-            ui.add(egui::Label::new(&self.title).truncate());
+            self.recent_menu(ui);
             shell::output_tools(ui, |ui| self.printer_button(ui));
         });
         self.printer_dialog(ui.ctx());
@@ -266,7 +266,7 @@ impl Desktop {
                             .add_sized([118., 30.], egui::Button::new("Open project…"))
                             .clicked()
                         {
-                            self.error = self.open().err();
+                            self.files.pending = Some(crate::Action::Open);
                         }
                     },
                 );

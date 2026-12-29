@@ -7,8 +7,13 @@ mod bin;
 mod cases;
 mod customizer;
 mod cuts;
+mod files;
 mod hf;
 mod home;
+mod inspect;
+#[cfg(test)]
+mod offscreen;
+use files::Action;
 mod labels;
 mod layout;
 mod layout_ui;
@@ -20,6 +25,7 @@ mod queue;
 mod queue_ui;
 mod scad_agent;
 mod tools;
+mod web_import;
 use shell::Tab;
 mod sbc;
 mod shell;
@@ -71,6 +77,9 @@ struct Desktop {
     error: Option<String>,
     status: String,
     title: String,
+    files: files::Files,
+    inspect: inspect::Inspect,
+    find: shell::Find,
     capture: Option<PathBuf>,
     compare_frame: bool,
     next_frame: Option<PathBuf>,
@@ -93,99 +102,7 @@ struct Desktop {
     deadline: Option<std::time::Instant>,
 }
 
-fn confirm_discard() -> bool {
-    rfd::MessageDialog::new()
-        .set_title("Unsaved changes")
-        .set_description("Discard the changes to this project?")
-        .set_buttons(rfd::MessageButtons::YesNo)
-        .show()
-        == rfd::MessageDialogResult::Yes
-}
-
 impl Desktop {
-    fn open(&mut self) -> Result<(), String> {
-        let Some(path) = rfd::FileDialog::new()
-            .add_filter("Maker Workbox project", &["mwb"])
-            .pick_file()
-        else {
-            return Ok(());
-        };
-        let bin = project::open(&path)?;
-        if self.history.dirty() && !confirm_discard() {
-            return Ok(());
-        }
-        self.title = path
-            .file_stem()
-            .unwrap_or_default()
-            .to_string_lossy()
-            .into_owned();
-        if let Some(session) = &self.session {
-            session.disconnect();
-        }
-        self.history.load(bin);
-        self.planner = Default::default();
-        self.cutter = Default::default();
-        self.case.reset();
-        self.labels.reset_project(self.history.project());
-        self.plates = Default::default();
-        self.view = SolidView::default();
-        Ok(())
-    }
-
-    fn save(&mut self) -> Result<(), String> {
-        let Some(path) = rfd::FileDialog::new()
-            .add_filter("Maker Workbox project", &["mwb"])
-            .set_file_name(format!("{}.mwb", self.title))
-            .save_file()
-        else {
-            return Ok(());
-        };
-        if self.tab == Tab::Cuts && self.history.project().cuts.is_none() {
-            let cuts = self.cutter.design(self.history.project()).clone();
-            project::save(
-                &path,
-                &project::Project {
-                    cuts: Some(cuts.clone()),
-                    ..self.history.project().clone()
-                },
-            )?;
-            self.history.set_cuts(cuts)?;
-        } else if self.tab == Tab::Sbc && self.history.project().sbc.is_none() {
-            project::save(
-                &path,
-                &project::Project {
-                    sbc: Some(Default::default()),
-                    ..self.history.project().clone()
-                },
-            )?;
-            self.history.set_sbc(Default::default())?;
-        } else if self.tab == Tab::Cases && self.history.project().rugged.is_none() {
-            let d = cases::Design::default();
-            project::save(
-                &path,
-                &project::Project {
-                    rugged: Some(d.clone()),
-                    ..self.history.project().clone()
-                },
-            )?;
-            self.history.set_rugged(d, None)?;
-        } else {
-            project::save(&path, self.history.project())?;
-        }
-        if let Some(session) = &self.session {
-            session.disconnect();
-        }
-        self.title = path
-            .file_stem()
-            .unwrap_or_default()
-            .to_string_lossy()
-            .into_owned();
-        self.history.mark_saved();
-        self.error = None;
-        self.status = format!("Saved {}", path.display());
-        Ok(())
-    }
-
     fn export(&self, path: &std::path::Path, format: Format) -> Result<(), String> {
         if self.tab == Tab::Queue && matches!(format, Format::ThreeMf) {
             return self
@@ -509,29 +426,14 @@ impl eframe::App for Desktop {
     }
 
     fn logic(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
-        if workbox_scad_ui::shell::close_request(ctx, || {
-            self.batch.saving.is_none()
-                && self.editor.can_close()
-                && self
-                    .custom
-                    .as_ref()
-                    .is_none_or(customizer::Design::can_close)
-                && (!self.history.dirty() || confirm_discard())
-        }) && let Some(session) = &self.session
-        {
-            session.disconnect();
-        }
+        self.file_logic(ctx);
     }
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         let old_tab = self.tab;
         if std::mem::take(&mut self.source.open_project) {
-            let before = self.history.revision();
-            self.error = self.open().err();
-            if before != self.history.revision() {
-                self.source.cancel();
-                self.tab = Tab::Bins;
-            }
+            self.files.pending = Some(Action::Open);
         }
+        self.file_shortcuts(ui.ctx());
         tools::set_revision(ui, self.history.revision());
         slicer::notice(ui.ctx());
         self.download_progress(ui.ctx());
@@ -545,6 +447,13 @@ impl eframe::App for Desktop {
         }
         if old_tab != self.tab {
             self.source.cancel();
+            let ctx = ui.ctx();
+            if ctx
+                .data(|d| d.get_temp::<(&'static str, u64)>(egui::Id::unique("find-property")))
+                .is_some_and(|(_, frame)| ctx.cumulative_frame_nr().saturating_sub(frame) <= 1)
+            {
+                self.source.show_controls();
+            }
             if self.tab == Tab::Queue {
                 self.batch.scad_version = Some(self.editor.print_version());
             }
@@ -735,30 +644,7 @@ impl eframe::App for Desktop {
                     self.printer_fit(ui, [w, d, h]);
                 }
             });
-            let revision = self.history.revision();
-            if self.solid.is_some() && bin.tools.is_some() {
-                let (_, changed) = tools::gizmo::show(
-                    ui,
-                    &mut self.view,
-                    &mut bin,
-                    Default::default(),
-                    revision,
-                    |ui, v| {
-                        self.editor.show_model_view(ui, v);
-                        None
-                    },
-                );
-                if changed {
-                    self.error = self.history.edit(revision, bin).err();
-                }
-            } else {
-                shell::model_preview(
-                    ui,
-                    &mut self.editor,
-                    &mut self.view,
-                    self.solid.is_some() || self.error.is_some(),
-                );
-            }
+            self.bin_view(ui, &mut bin);
             area
         });
         if let Some(session) = &mut self.session {
@@ -782,6 +668,8 @@ impl eframe::App for Desktop {
 
 impl Desktop {
     fn capture_frame(&mut self, ui: &egui::Ui) {
+        self.search(ui.ctx());
+        self.file_actions(ui.ctx());
         if let Some(deadline) = self.deadline {
             if let Some(error) = self.error.as_ref().or_else(|| {
                 if self.tab == Tab::Queue {
@@ -1191,7 +1079,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     } else {
         egui::ThemePreference::Dark
     };
-    let msaa = !flags.iter().any(|v| v == "--no-msaa");
+    let msaa = !cfg!(test) && !flags.iter().any(|v| v == "--no-msaa");
     let options = eframe::NativeOptions {
         depth_buffer: 32,
         multisampling: if msaa { 4 } else { 0 },
@@ -1205,10 +1093,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }),
         ..Default::default()
     };
-    eframe::run_native(
-        "Maker Workbox Desktop",
-        options,
-        Box::new(move |cc| {
+    let create = {
+        move |cc: &eframe::CreationContext<'_>| -> Result<Desktop,Box<dyn std::error::Error+Send+Sync>> {
             if msaa && let Some(gpu) = &cc.wgpu_render_state {
                 workbox_cad_ui::register_msaa4(gpu);
             }
@@ -1511,7 +1397,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             } else {
                 Tab::Bins
             };
-            Ok(Box::new(Desktop {
+            let mut desktop = Desktop {
+                inspect: Default::default(),
+                find: Default::default(),
+                files: files::Files::new(!cfg!(test) && capture.is_none() && !mcp),
                 custom,
                 source: customizer::Source::for_capture(
                     capture.is_some() && flags.iter().any(|v| v == "--model-github"),
@@ -1663,7 +1552,7 @@ difference() {
                         editor.open_folder(&root, Some(&root.join("main.scad")))?;
                     }
                     editor.set_assistant_program(std::env::current_exe()?);
-                    if capture.is_none() && !mcp {
+                    if !cfg!(test) && capture.is_none() && !mcp {
                         editor.restore_preferences(&cc.egui_ctx);
                     }
                     if share_smoke || assistant || files_smoke {
@@ -1766,8 +1655,26 @@ difference() {
                 next_frame: None,
                 compare_frame: flags.iter().any(|v| v == "--compare-frame"),
                 capture,
-            }))
-        }),
+            };
+            if let [arg] = flags.as_slice()
+                && std::path::Path::new(arg)
+                    .extension()
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("mwb"))
+            {
+                desktop.files.pending = Some(Action::Path(PathBuf::from(arg)));
+            }
+            Ok(desktop)
+        }
+    };
+    #[cfg(test)]
+    if cfg!(test) {
+        offscreen::capture(create);
+        return Ok(());
+    }
+    eframe::run_native(
+        "Maker Workbox Desktop",
+        options,
+        Box::new(move |cc| Ok(Box::new(create(cc)?))),
     )?;
     Ok(())
 }

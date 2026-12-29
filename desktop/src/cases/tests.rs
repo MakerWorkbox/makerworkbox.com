@@ -50,6 +50,13 @@ fn case_kit() {
     for d in [
         Design::default(),
         Design {
+            width: 3,
+            depth: 3,
+            stack: true,
+            clips: true,
+            ..Default::default()
+        },
+        Design {
             window: true,
             ..Default::default()
         },

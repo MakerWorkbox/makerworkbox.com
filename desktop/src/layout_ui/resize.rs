@@ -97,7 +97,7 @@ impl Planner {
     pub(super) fn handles(&mut self, ui: &Ui, p: &Project, plan: &mut Layout, rev: u64) {
         let Some(i) = self
             .selected
-            .filter(|&i| !self.moving && i < plan.tiles.len())
+            .filter(|&i| !self.moving && i < plan.tiles.len() && plan.tiles[i].bin.shape.is_none())
         else {
             self.resize = None;
             return;
