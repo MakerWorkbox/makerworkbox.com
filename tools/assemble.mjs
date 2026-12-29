@@ -3,7 +3,8 @@ import {packageBoards} from '../apps/sbc/package.mjs';
 import {offline} from './offline.mjs';
 import { prepareExamples } from './scad-examples.mjs';
 import { build } from '../apps/labels/app/node_modules/vite/dist/node/index.js';
-import { cpSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { cpSync, mkdirSync, renameSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 
 rmSync('dist', { recursive: true, force: true });
 cpSync('apps/generators/dist', 'dist', { recursive: true });
@@ -16,6 +17,28 @@ cpSync('apps/labels/app/dist', 'dist/labels', { recursive: true });
 cpSync('apps/cut-optimizer/dist', 'dist/cut-optimizer', { recursive: true });
 cpSync('apps/cad/dist/app', 'dist/cad', { recursive: true });
 prepareExamples('dist/cad/assets');
+cpSync('apps/cad/source/wasm/dist/editor', 'dist/cad/editor', {recursive:true});
+const editor = 'dist/cad/editor/index.html';
+// The editor loads its worker on every render. Name the folder after its contents so an
+// open editor never combines the files of two builds.
+const program = ['editor.js', 'worker.js', 'workbox_web.js', 'workbox_web_bg.wasm'];
+const digest = createHash('sha256');
+for (const file of program) digest.update(readFileSync('dist/cad/editor/' + file));
+const programPath = 'assets/editor-' + digest.digest('hex').slice(0, 16) + '/';
+mkdirSync('dist/cad/' + programPath, { recursive: true });
+for (const file of program) renameSync('dist/cad/editor/' + file, 'dist/cad/' + programPath + file);
+function link(file, from) {
+  const text = readFileSync(file, 'utf8');
+  if (!text.includes(from)) throw Error(file + ' no longer loads ' + from);
+  writeFileSync(file, text.replace(from, '../' + programPath + from.slice(2)));
+}
+link(editor, './editor.js');
+// A worker URL is relative to the page.
+link('dist/cad/' + programPath + 'editor.js', './worker.js');
+const {commit} = JSON.parse(readFileSync('apps/cad/dist/version.json','utf8'));
+writeFileSync(editor, readFileSync(editor,'utf8').replace('github.com/MakerWorkbox/makerworkbox-scad"', 'github.com/MakerWorkbox/makerworkbox-scad/tree/' + commit + '"'));
+cpSync('apps/dashboard/shell/dist/pkg','dist/shell',{recursive:true});
+for (const name of ['shell.js','shell.css']) cpSync('apps/dashboard/'+name,'dist/'+name);
 packageBoards();
 
 

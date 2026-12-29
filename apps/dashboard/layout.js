@@ -910,7 +910,8 @@ export function layout({ body, close, note, open }) {
       plan.bins.length +
       (plan.bins.length === 1 ? ' bin · ' : ' bins · ') +
       free +
-      ' empty cells';
+      ' empty cells' +
+      (plan.bins.length ? '' : ' · Drag across cells to draw your first bin.');
     $('#list').textContent =
       groups()
         .map((g) => g.qty + ' × ' + g.name)

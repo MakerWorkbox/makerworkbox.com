@@ -19,8 +19,32 @@
   document.body.append(bar, picker);
   const examples = bar.querySelectorAll('button')[1];
   examples.onclick = () => {
-    const frame = document.querySelector('iframe[src^="/cad/"]');
-    frame?.contentDocument.querySelector('.toolbar [aria-label="Examples"]')?.click();
+    const frame = document.querySelector('iframe[data-current-editor]');
+    if (!frame?.contentDocument.querySelector('canvas[aria-label^="SCAD code"]')) {
+      frame?.contentDocument.querySelector('.toolbar [aria-label="Examples"]')?.click();
+      return;
+    }
+    const dialog = document.createElement('dialog');
+    dialog.className = 'editor-examples';
+    dialog.innerHTML = '<form method="dialog"><strong>SCAD examples</strong><button>Close</button></form>';
+    const samples = {
+      'Spacer': 'diameter = 24; // [10:50]\nheight = 8; // [2:30]\nbore = 6; // [2:9]\n$fn = 72;\ndifference() {\n    cylinder(d=diameter, h=height);\n    translate([0,0,-1]) cylinder(d=bore, h=height+2);\n}',
+      'Mounting plate': 'width = 54; // [32:100]\ndepth = 28; // [22:60]\nthickness = 3; // [1:10]\ndifference() {\n    cube([width,depth,thickness]);\n    for(x=[6,width-6], y=[6,depth-6])\n        translate([x,y,-1]) cylinder(h=thickness+2,d=4,$fn=32);\n}',
+      'Washer drawing': 'diameter = 32; // [20:80]\nbore = 8; // [2:16]\n$fn = 96;\ndifference() {\n    circle(d=diameter);\n    circle(d=bore);\n}',
+    };
+    for (const [name,code] of Object.entries(samples)) {
+      const button = document.createElement('button');
+      button.textContent = name;
+      button.onclick = () => {
+        const main = name + '.scad';
+        frame.contentWindow.postMessage({ type:'open',main,files:{[main]:code} },location.origin);
+        dialog.close();
+      };
+      dialog.append(button);
+    }
+    dialog.onclose = () => dialog.remove();
+    document.body.append(dialog);
+    dialog.showModal();
   };
   let draft;
   let suspended = false;
@@ -33,7 +57,7 @@
     suspended = Boolean(draft);
     resume.hidden = !draft;
     if (draft) draft.inert = true;
-    const cad = document.querySelector('iframe[src^="/cad/"]');
+    const cad = document.querySelector('iframe[data-current-editor]');
     if (cad && location.hash === '#cad') cad.inert = false;
 
     bar.firstElementChild.textContent = 'Templates…';
@@ -46,7 +70,7 @@
     if (bar.hidden) picker.close();
     if (draft) {
       draft.inert = bar.hidden || suspended;
-      if (!draft.inert) document.querySelector('iframe[src^="/cad/"]').inert = true;
+      if (!draft.inert) document.querySelector('iframe[data-current-editor]').inert = true;
     }
   }
   function open(tool, query, label) {
@@ -81,7 +105,7 @@
     bar.firstElementChild.textContent = '← Return to SCAD';
     bar.firstElementChild.removeAttribute('aria-haspopup');
     bar.querySelector('span').textContent = 'Changes open as a new project.';
-    document.querySelector('iframe[src^="/cad/"]').inert = true;
+    document.querySelector('iframe[data-current-editor]').inert = true;
   }
   function add(parent, title, tool, query, label) {
     const button = document.createElement('button');

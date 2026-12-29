@@ -1,3 +1,4 @@
+import { chooseWorkspace } from './workspaces.js';
 import { test, expect } from '@playwright/test';
 test('bin history retains the planner edit and its initial settings', async ({ page }) => {
   await page.goto('/#planner');
@@ -21,9 +22,9 @@ test('reopening Cases from the toolbar refreshes changed interiors', async ({ pa
   await page.click('#add');
   await page.click('#return-case');
   await expect(c.locator('#interior-note')).toContainText('1 planned');
-  await page.click('header a[href="#planner"]');
+  await chooseWorkspace(page, 'planner');
   await page.click('#add');
-  await page.click('header a[href="#cases"]');
+  await chooseWorkspace(page, 'cases');
   await expect(c.locator('#interior-note')).toContainText('2 planned');
 });
 test('case labels split across small plates without changing the library', async ({ page }) => {

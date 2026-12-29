@@ -1,3 +1,4 @@
+import { chooseWorkspace } from './workspaces.js';
 import { test, expect } from '@playwright/test';
 
 test('Workshop keeps the configured bin open while editing labels', async ({ page }) => {
@@ -5,7 +6,7 @@ test('Workshop keeps the configured bin open while editing labels', async ({ pag
   await expect(page.locator('main nav img')).toHaveCount(6);
   await expect.poll(() => page.locator('main img').evaluateAll(images => images.every(image => image.naturalWidth > 0))).toBe(true);
   await page.locator('main a[href="#storehouse"]').click();
-  await expect(page.locator('header button:not(#workbox,#printer-profile), header [target=_blank]')).toHaveCount(0);
+  await expect(page.locator('header button:not(#workbox,#printer-profile,#more-tools,#workspace):visible, header [target=_blank]')).toHaveCount(0);
   await expect(page.locator('header nav')).toBeInViewport();
   const storage = page.frameLocator('iframe[title="Storehouse"]');
   await expect(storage.locator('#measure')).toContainText('49.25 mm', { timeout: 20000 });
@@ -16,7 +17,7 @@ test('Workshop keeps the configured bin open while editing labels', async ({ pag
     await pending;
     await route.continue();
   }, { times: 1 });
-  await page.locator('header a[href="#gridclick"]').click();
+  await chooseWorkspace(page, 'gridclick');
   const grid = page.frameLocator('iframe[src="/gridclick/"]');
   await expect(grid.getByRole('progressbar')).toBeVisible();
   try {
@@ -25,14 +26,14 @@ test('Workshop keeps the configured bin open while editing labels', async ({ pag
     release();
   }
   await expect(grid.getByRole('progressbar')).toBeHidden();
-  await page.locator('header [href="#bins"]').click();
+  await chooseWorkspace(page, 'bins');
   const bin = page.frameLocator('iframe[title="Bins"]');
   await expect(bin.locator('#status')).toContainText('Ready', { timeout: 20000 });
   await bin.locator('#width').fill('3');
   await expect(bin.locator('#status')).toContainText('Ready', { timeout: 20000 });
   await bin.locator('#planner').click();
   await expect(page.locator('iframe[title="Labels"]')).toBeVisible();
-  await page.locator('header [href="#bins"]').click();
+  await chooseWorkspace(page, 'bins');
   await expect(bin.locator('#width')).toHaveValue('3');
   await expect(bin.locator('#measure')).toContainText('125.');
   await page.setViewportSize({ width: 320, height: 720 });
@@ -59,7 +60,7 @@ test('the integrated planner and optimizer load under the dashboard', async ({ p
   const labels = page.frameLocator('iframe[src="/labels/"]');
   await expect(labels.getByRole('heading', { name: 'Label planner' })).toBeVisible();
   expect((await page.request.get('/api/labels')).status()).toBe(404);
-  await page.locator('header [href="#kerfpath"]').click();
+  await chooseWorkspace(page, 'kerfpath');
   await expect(page.frameLocator('iframe[src="/cut-optimizer/"]').locator('#project-picker')).toBeVisible();
 });
 
@@ -73,7 +74,7 @@ test('system theme and saved changes follow every open tool', async ({page}) => 
   await page.emulateMedia({colorScheme:'light'})
   await expect(page.locator('html')).toHaveAttribute('data-theme','light')
   for (const tool of ['bins','storehouse','labels','gridclick','kerfpath','about']) {
-    await page.locator('header [href="#'+tool+'"]').click()
+    await chooseWorkspace(page,tool)
     await expect(page.frameLocator('iframe:not([inert])').locator('html')).toHaveAttribute('data-theme','light')
   }
   await mode('Dark').click()
@@ -111,17 +112,60 @@ test('theme slider supports dragging and fits small screens',async({page})=>{
   await page.addStyleTag({content:'header a,header button{letter-spacing:1px!important}'})
   for(const width of [320,360,375,464,500,521,851,941,1101,1181,1241,1341,1440,1451,1600,1651,1750,1850,1920,2048]){
     await page.setViewportSize({width,height:740})
+    if(width<=850) {
+      await expect(group).toBeHidden()
+      await page.locator('#more-tools').click()
+    }
     await expect(group).toBeInViewport({ratio:1})
+    if(width<=850) await page.keyboard.press('Escape')
     expect(await page.evaluate(()=>{
       const box=s=>document.querySelector(s).getBoundingClientRect()
       return document.documentElement.scrollWidth<=innerWidth &&
-        box(innerWidth>850?'.rail':'.brand').right<=box('.info').left &&
+        box(innerWidth>850?'#workspace':'.brand').right<=box('.info').left &&
         box('.info').width>=38 && box('.info').right<=box('.repositories').left &&
         box('.repositories').right<=box('#printer-profile').left &&
         box('#printer-profile').right<=box('#workbox').left &&
-        box('#workbox').right<=box('.appearance').left
+        box('#workbox').right<=(innerWidth<=850?innerWidth:box('.appearance').left)
     }),String(width)).toBe(true)
   }
+})
+
+test('compact navigation works without the Popover API', async ({page}) => {
+  await page.addInitScript(() => {
+    delete HTMLElement.prototype.hidePopover;
+    delete HTMLElement.prototype.showPopover;
+  });
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/');
+  const more = page.locator('#more-tools');
+  const menu = page.locator('#tool-overflow');
+  await more.press('Enter');
+  await expect(menu).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(more).toBeFocused();
+  await more.click();
+  await menu.locator('[href="#labels"]').click();
+  await expect(menu).toBeHidden();
+  await expect(page).toHaveURL(/#labels$/);
+});
+
+test('compact navigation keeps every tool and theme accessible across rotations', async ({page}) => {
+  await page.setViewportSize({width:390,height:844})
+  await page.goto('/')
+  const more = page.getByRole('button',{name:'More tools and theme'})
+  const menu = page.locator('#tool-overflow')
+  await expect(page.locator('.rail > a:visible')).toHaveCount(4)
+  await more.press('Enter')
+  await expect(menu.locator('a:visible')).toHaveCount(5)
+  await menu.getByRole('radio',{name:'Dark'}).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark')
+  await menu.getByRole('link',{name:'Cut optimizer'}).click()
+  await expect(menu).toBeHidden()
+  await expect(page.locator('header [aria-current=page]')).toHaveAttribute('href','#kerfpath')
+  await page.setViewportSize({width:1280,height:800})
+  await expect(page.locator('#workspace')).toContainText('Cut optimizer')
+  await expect(page.getByRole('radio',{name:'Dark'})).toBeChecked()
 })
 
 test('case source links are separate from tool navigation', async ({ page }) => {

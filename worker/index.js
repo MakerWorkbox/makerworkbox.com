@@ -58,6 +58,9 @@ export default {
     const asset = await env.ASSETS.fetch(new Request(url, { method: request.method }))
     const out = new Response(asset.body, asset)
     for (const [name, value] of Object.entries(headers)) out.headers.set(name, value)
+    // An open editor keeps its files after a new version is published.
+    if (asset.ok && path.startsWith('/cad/assets/editor-'))
+      out.headers.set('Cache-Control', 'public, max-age=31536000, immutable')
     out.headers.set('Content-Security-Policy', "frame-ancestors 'self'")
     return out
   },

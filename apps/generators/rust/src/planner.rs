@@ -119,10 +119,42 @@ pub extern "C" fn plan_axis(
     first: i32,
     second: i32,
 ) -> usize {
+    let Some((start, end, groups)) = split(
+        size, bed, align, manual, lo, hi, separate, method, first, second,
+    ) else {
+        return 0;
+    };
+    PLAN.with(|out| {
+        let mut data = out.borrow_mut();
+        data.clear();
+        data.extend([start, end]);
+        data.extend(groups.into_iter().map(f64::from));
+        data.len()
+    })
+}
+
+/// Native counterpart of the WASM entry point. Returns the two borders in mm
+/// and ordered cell counts. Zero cells designate a border-only segment.
+#[allow(clippy::too_many_arguments)]
+pub fn split(
+    size: f64,
+    bed: f64,
+    align: f64,
+    manual: f64,
+    lo: f64,
+    hi: f64,
+    separate: bool,
+    method: u32,
+    first: i32,
+    second: i32,
+) -> Option<(f64, f64, Vec<i32>)> {
+    if method > 3 || !size.is_finite() || !bed.is_finite() {
+        return None;
+    }
     let fixed = manual >= 0. && align != 0.5;
     let count = ((size - if fixed { manual } else { 0. }) / 42.).floor() as i32;
     if count < 1 || bed <= 42. {
-        return 0;
+        return None;
     }
     let extra = size - 42. * count as f64;
     let low = if !fixed {
@@ -150,13 +182,7 @@ pub extern "C" fn plan_axis(
     if separate && end > 0. {
         groups.push(0);
     }
-    PLAN.with(|out| {
-        let mut data = out.borrow_mut();
-        data.clear();
-        data.extend([start, end]);
-        data.extend(groups.into_iter().map(f64::from));
-        data.len()
-    })
+    Some((start, end, groups))
 }
 #[no_mangle]
 pub extern "C" fn axis_data() -> *const f64 {

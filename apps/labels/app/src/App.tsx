@@ -380,7 +380,7 @@ function Planner() {
           </div>}
           {/* A real minimum height so the preview stays legible when the layout stacks —
               as a flex child of an auto-height column it otherwise collapsed to ~60px. */}
-          <div className="min-h-[20rem] flex-1 lg:min-h-0">
+          <div className="label-preview min-h-[20rem] flex-1 lg:min-h-0">
             {showAll && labels.length ? allEstimate?.fits ? <PlateView estimate={allEstimate}/> : <p className="p-4">{allEstimate?.message || "Checking layout…"}</p> : shown ? <Preview label={shown} /> : (
               <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-slate-700 text-slate-500">
                 Select or add a label to preview it.

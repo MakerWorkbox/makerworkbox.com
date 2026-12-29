@@ -1,3 +1,4 @@
+import { chooseWorkspace } from './workspaces.js';
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { unzipSync, strFromU8 } from 'fflate';
@@ -19,7 +20,7 @@ async function project(page) {
 test('layout rejects overlaps, restores named designs, backs up and builds plates', async ({ page }) => {
   await page.goto('/#labels');
   await expect(page.frameLocator('iframe[title=Labels]').locator('.library li')).toHaveCount(6);
-  await page.click('header a[href="#kerfpath"]');
+  await chooseWorkspace(page, 'kerfpath');
   await expect(
     page.frameLocator('iframe[src="/cut-optimizer/"]').locator('#project-picker'),
   ).toBeVisible();
@@ -38,6 +39,14 @@ test('layout rejects overlaps, restores named designs, backs up and builds plate
   await page.getByLabel('Project name').fill('Parts');
   await page.click('#wb form button');
   await page.getByRole('button', { name: 'Favorite' }).click();
+  const desktop = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Continue in desktop' }).click();
+  const file = JSON.parse(readFileSync(await (await desktop).path(), 'utf8'));
+  expect(file.format).toBe('makerworkbox/project/1');
+  expect(file.project.name).toBe('Parts');
+  expect(file.project.layout.bins).toHaveLength(2);
+  expect(file.project).not.toHaveProperty('queueId');
+  await expect(page.locator('#wb-note')).toContainText('Import from web');
   const event = page.waitForEvent('download');
   await page.click('#backup');
   const backup = await (await event).path();
@@ -110,10 +119,10 @@ test('merge finished baseplate stack, bin copies and flush label without losing 
   await grid.locator('#export-button').click();
   await grid.locator('#queue-base').click();
   await page.click('#dismiss');
-  await page.click('header a[href="#labels"]');
+  await chooseWorkspace(page, 'labels');
   const labels = page.frameLocator('iframe[title=Labels]');
   await labels.locator('.library li input[type=checkbox]').first().check();
-  await labels.getByRole('button', { name: 'More', exact: true }).click();
+  await labels.getByRole('button', { name: 'Actions', exact: true }).click();
   await labels.getByRole('button', { name: 'Add plate to queue' }).click();
   await expect(page.locator('#jobs .card')).toHaveCount(3, { timeout: 20000 });
   await expect(page.locator('#queue-status')).toHaveText('Queue saved in this browser.');

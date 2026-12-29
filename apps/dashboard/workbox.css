@@ -178,7 +178,6 @@
   justify-content: flex-end;
 }
 .rail [href='#cases'] { --tint: #f4cddf; }
-@media (max-width: 400px) { .rail a {font-size: 9px;} }
 @media (min-width: 851px) and (max-width: 975px) { .rail svg {display:none;} }
 .rail [href='#planner'] {
   --tint: #d6cef9;
@@ -455,6 +454,18 @@
   #wb.planning .wb-layout {align-content:center;gap:8px;min-width:0}
   #wb.planning .plan-downloads {justify-self:start;margin-bottom:14px}
   #wb .wb-options .row {justify-content:flex-start}
+}
+@media(min-width:1280px){
+  #wb.planning .wb-layout {
+    grid-template-columns:minmax(0,1fr) 288px;
+    gap:24px;
+    align-items:start;
+  }
+  #wb.planning .wb-layout > div {min-width:0}
+  #wb.planning .wb-options .row {gap:8px}
+  #wb.planning .wb-options label {flex:1;min-width:0}
+  #wb.planning .wb-options label.grow {flex-basis:100%}
+  #wb.planning .wb-options input {width:100%;box-sizing:border-box}
 }
 @media(max-width:899px){
   #wb .plan-settings {display:contents}

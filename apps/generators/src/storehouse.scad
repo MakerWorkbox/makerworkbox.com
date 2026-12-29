@@ -106,24 +106,17 @@ module scoop_sections(r,col,row) {
             linear_extrude(height=0.001) polygon(profile);
     }
 }
+solidBody=false;
 // Subtract only empty space so no divider shares coplanar outer faces.
-difference() {
+if(!solidBody) difference() {
     outer();
     difference() {
         union() {
             for(col=[1:cols],row=[1:rows]) cavity(col,row);
-            // Open the divider and its rounded corners above a shared shelf.
-            if(cols>1 && ledge>0 && labelCols==1)
-                for(j=[1:cols-1],i=[1:labelRows]) {
-                    x=(j/cols-0.5)*(w-wall);
-                    reach=wall/2+4-wall;
-                    front=slotRear(i)-pocketDepth-1;
-                    row=i==labelRows ? rows : i;
-                    if(shelfWidth==0 || abs(x-centers[0]) < (shelfWidth+wall)/2)
-                        hull() for(z=[shelfZ,h-eps,h+eps])
-                            translate([x-reach,front,z])
-                                cube([2*reach,face(d,rows,row,1,z)-front,eps]);
-                }
+            // Above the shelf all compartments share one opening. Follow the
+            // inside draft to keep the full rim and trim both divider axes.
+            if(ledge>0 && (cols>1 || rows>1))
+                hull() for(z=[shelfZ,h-eps,h+eps]) ring(z,wall);
         }
         // Leave a full wall thickness below the recessed label.
         if(ledge>0) for(i=[1:labelRows]) shelf(i);

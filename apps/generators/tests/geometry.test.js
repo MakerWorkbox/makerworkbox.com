@@ -252,7 +252,7 @@ for (const [profile, values] of Object.entries(profiles)) {
         [],
       );
       const vertices = checkMesh(mesh);
-      const { w, d, h, rimW, rimD } = storehouse(s);
+      const { w, d, h, rimW, rimD, shelfDrop } = storehouse(s);
       const bottom = vertices.filter((v) => v[2] === 0);
       for (const [axis, span] of [w, d].entries()) {
         const coords = bottom.map((v) => v[axis]);
@@ -264,7 +264,7 @@ for (const [profile, values] of Object.entries(profiles)) {
           for (const sign of [-1, 1]) {
             const edge = (i / count - 0.5) * (span - s.wall) + (sign * s.wall) / 2;
             assert(
-              vertices.some((v) => Math.abs(v[axis] - edge) < 0.001 && Math.abs(v[2] - h) < 0.001),
+              vertices.some((v) => Math.abs(v[axis] - edge) < 0.001 && Math.abs(v[2] - (h - shelfDrop)) < 0.001),
             );
           }
       }
@@ -438,11 +438,15 @@ for (const [distribution, label, nx, ny, slope] of [
       storehouse,
     );
     const vertices = checkMesh(data);
-    const { rimW, rimD, h, recess, pocketWidth, pocketDepth, setback } = storehouse(s);
+    const { w, flare, rimD, h, recess, pocketWidth, pocketDepth, setback } = storehouse(s);
+    // A continuous shelf has equal gaps at the two walls and between sockets.
+    const inside = w + flare * (h - 1.5) / (h - 0.02) - 2 * s.wall;
+    const gap = (inside - nx * pocketWidth) / (nx + 1);
+    assert(gap > 0);
     const floor = vertices.filter((v) => Math.abs(v[2] - (h - 1.5 - recess)) < 0.001);
     for (let row = 0; row < ny; row++)
       for (let col = 0; col < nx; col++) {
-        const center = rimW * ((col + 0.5) / nx - 0.5);
+        const center = -inside / 2 + (col + 1) * gap + (col + 0.5) * pocketWidth;
         const rear = row === ny - 1 ? rimD / 2 - setback : -s.wall / 2 - 1;
         for (const sign of [-1, 1])
           assert(
@@ -456,10 +460,11 @@ for (const [distribution, label, nx, ny, slope] of [
     const front = rimD / 2 - setback - pocketDepth - 1;
     const lip = vertices.filter(([, y]) => Math.abs(y - front) < 0.001);
     assert(lip.some(([, , z]) => Math.abs(z - (h - 1.5)) < 0.001));
-    if (nx === 1) assert(vertices.some(([x,y,z]) => Math.abs(x) <= s.wall && Math.abs(y-front) < 0.001 && Math.abs(z-h) < 0.001));
-    if (nx === 1) assert(!vertices.some(([x,y,z]) =>
-      Math.abs(x) <= s.wall && y > front + 0.001 && y <= front + pocketDepth + 2 && z > h - 1.499
-    ), 'Divider obstructs shared label');
+    // Both divider axes stop at shelf height, even outside the label pockets.
+    assert(!vertices.some(([x,y,z]) =>
+      Math.abs(x) < inside / 2 - 1 && Math.abs(y) < rimD / 2 - 4 &&
+      (Math.abs(x) <= s.wall || Math.abs(y) <= s.wall) && z > h - 1.499
+    ), 'Divider protrudes above the shelf');
     const view = new DataView(data.buffer);
     const supports = new Set();
     for (let p = 96; p < data.length; p += 50) {
@@ -595,12 +600,18 @@ test('Reject impossible scoop and label combinations', () => {
   );
 });
 
+test('HF split sockets must fit between the inside walls', () => {
+  const s = {...profiles.high, profile:'high', pitchX:38.5, width:2, depth:1, columns:2, rows:1,
+    label:'v2', units:1, wall:1.2, distribution:'columns'};
+  assert.throws(() => storehouse(s), /outer wall/);
+});
+
 for (const label of ['v2', 'adhesive']) {
   for (const position of ['left','center','right','fill']) {
     test('HF '+label+' shelf position '+position, async () => {
       const s = {...profiles.high, profile:'high', width:4, depth:2, columns:2, rows:2,
         label, position, units:1, tapeLength:25, wall:1.2, ledge:12, distribution:'each'};
-      const {centers, rimW, h, pocketWidth, pocketDepth, setback, shelfDrop, recess, shelfWidth} = storehouse(s);
+      const {centers, rimW, w, flare, h, pocketWidth, pocketDepth, setback, shelfDrop, recess, shelfWidth} = storehouse(s);
       const print=()=>{};
       const points=checkMesh(render(await createOpenSCAD({print,printErr:print}),caseSource,s,storehouse));
       const near=(a,b)=>Math.abs(a-b)<0.001;
@@ -610,7 +621,11 @@ for (const label of ['v2', 'adhesive']) {
         const middle = (index===0?-1:1)*rimW/4;
         if (position==='left') assert(center<middle-10);
         else if (position==='right') assert(center>middle+10);
-        else assert(near(center,middle));
+        else if (position==='fill') {
+          const width=w+flare*(h-shelfDrop)/(h-0.02)-2*s.wall;
+          const endGap=width/2-Math.abs(center)-pocketWidth/2;
+          assert(near(endGap,centers[1]-centers[0]-pocketWidth));
+        } else assert(near(center,middle));
         for (const rear of [-s.wall/2-1, (s.depth*s.pitchY-s.gapY)/2-setback]) {
           for (const sign of [-1,1]) {
             assert(points.some(([x,y,z])=>near(x,center+sign*pocketWidth/2)&&near(y,rear-0.5)&&near(z,h-shelfDrop-recess)));
