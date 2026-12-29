@@ -84,15 +84,9 @@ self.addEventListener('fetch', (event) => {
   const path = url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname;
   if (!paths.has(path)) {
     if (editorOnly && path.startsWith('/cad/assets/')) {
+      // The suite worker may have loaded this page, so its cache counts too.
       event.respondWith(
-        (async () => {
-          const previous = (await caches.keys()).find(
-            (name) => name.startsWith(prefix) && name !== cacheName,
-          );
-          const old =
-            previous && (await caches.match(path, { cacheName: previous, ignoreVary: true }));
-          return old || fetch(request);
-        })(),
+        caches.match(path, { ignoreVary: true }).then((old) => old || fetch(request)),
       );
     }
     return;

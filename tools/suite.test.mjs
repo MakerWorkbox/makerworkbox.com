@@ -28,7 +28,11 @@ test('all dashboard destinations and bundled assets resolve locally', () => {
   assert.ok(pin, 'SCAD must be a pinned Git submodule');
   const rustEditor = readFileSync('dist/cad/editor/index.html', 'utf8');
   assert.ok(rustEditor.includes('makerworkbox-scad/tree/' + pin));
-  for (const file of ['cad/editor/workbox_web_bg.wasm', 'shell/makerworkbox_shell_bg.wasm']) {
+  const program = rustEditor.match(/src="\.\.\/(assets\/editor-[a-f0-9]{16}\/)editor\.js"/)?.[1];
+  assert.ok(program, 'The editor must load from a folder named after its contents');
+  assert.ok(readFileSync('dist/cad/' + program + 'editor.js', 'utf8').includes("'../" + program + "worker.js'"));
+  for (const file of ['worker.js', 'workbox_web.js']) assert.ok(existsSync('dist/cad/' + program + file), file);
+  for (const file of ['cad/' + program + 'workbox_web_bg.wasm', 'shell/makerworkbox_shell_bg.wasm']) {
     assert.equal(readFileSync('dist/' + file).readUInt32BE(0), 0x0061736d);
   }
   assert.match(readFileSync('dist/cad/editor/licenses.txt', 'utf8'), /GNU AFFERO GENERAL PUBLIC LICENSE/);
