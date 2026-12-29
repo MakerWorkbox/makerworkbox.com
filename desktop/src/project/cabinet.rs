@@ -26,6 +26,11 @@ impl Default for Cabinet {
     }
 }
 impl Cabinet {
+    pub(super) fn has_shapes(&self) -> bool {
+        self.stored
+            .iter()
+            .any(|(_, d)| d.layout.tiles.iter().any(|t| t.bin.shape.is_some()))
+    }
     pub(super) fn needs_v21(&self) -> bool {
         self.stored.iter().any(|(_, d)| d.layout.needs_v21())
     }

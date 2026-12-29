@@ -53,6 +53,9 @@ impl Region {
             .then(|| pos.map(|n| n as u8))
     }
     pub fn rect(self, t: &Tile) -> [f64; 4] {
+        if let (Some(mask), Some(h)) = (t.bin.shape, t.bin.hf) {
+            return crate::hf::shape::bounds(&crate::hf::shape::cells(h.case, mask));
+        }
         let [x, y] = t.start();
         let [w, d] = t.span();
         [
@@ -109,6 +112,14 @@ impl Tile {
     }
     pub fn span(&self) -> [u8; 2] {
         self.section.orient(self.bin.half_units())
+    }
+    pub fn covers(&self, section: Section, x: u8, y: u8) -> bool {
+        if let Some(mask) = self.bin.shape {
+            return x > 0
+                && y > 0
+                && mask & crate::hf::shape::bit(section, (x - 1) / 2, (y - 1) / 2) != 0;
+        }
+        self.section == section && self.contains(x, y)
     }
     pub fn contains(&self, x: u8, y: u8) -> bool {
         let [left, top] = self.start();
@@ -262,10 +273,28 @@ impl Layout {
             })
             .sum()
     }
+    pub fn blocked(&self, except: Option<usize>) -> u64 {
+        let Some(case) = self.case else {
+            return 0;
+        };
+        crate::hf::shape::cells(case, u64::MAX)
+            .iter()
+            .filter(|c| {
+                self.tiles.iter().enumerate().any(|(i, t)| {
+                    Some(i) != except
+                        && (1..=2)
+                            .any(|x| (1..=2).any(|y| t.covers(c.section, 2 * c.x + x, 2 * c.y + y)))
+                })
+            })
+            .fold(0, |m, c| m | c.bit)
+    }
     pub fn used_cells(&self) -> f64 {
         self.tiles
             .iter()
             .map(|t| {
+                if let Some(mask) = t.bin.shape {
+                    return f64::from(mask.count_ones());
+                }
                 let [w, d] = t.bin.units();
                 w * d
             })
@@ -354,6 +383,23 @@ impl Layout {
                 return Err("HF bins can shift by half a cell only along the long edge.".into());
             }
             t.bin.validate()?;
+            if let Some(mask) = t.bin.shape {
+                if self.legacy_hf() || t.section != Section::Main || t.start() != [1, 1] {
+                    return Err("Edit the footprint to reposition this bin.".into());
+                }
+                for cell in crate::hf::shape::cells(self.case.unwrap(), mask) {
+                    for x in 1 + 2 * cell.x..=2 + 2 * cell.x {
+                        for y in 1 + 2 * cell.y..=2 + 2 * cell.y {
+                            if std::mem::replace(
+                                &mut taken[cell.section as usize][x as usize][y as usize],
+                                true,
+                            ) {
+                                return Err("That space overlaps another bin.".into());
+                            }
+                        }
+                    }
+                }
+            }
             let region = regions
                 .iter()
                 .find(|r| r.section == t.section)
@@ -374,6 +420,9 @@ impl Layout {
             if t.name.chars().count() > 60 || t.name.chars().any(char::is_control) {
                 return Err("Use up to 60 characters for each bin name.".into());
             }
+            if t.bin.shape.is_some() {
+                continue;
+            }
             let [w, d] = t.span();
             let [left, top] = t.start();
             for x in left..left + w {
@@ -390,6 +439,13 @@ impl Layout {
         Ok(())
     }
     pub fn add(&mut self, mut tile: Tile) -> Result<usize, String> {
+        if tile.bin.shape.is_some() {
+            let mut trial = self.clone();
+            trial.tiles.push(tile);
+            trial.validate()?;
+            *self = trial;
+            return Ok(self.tiles.len() - 1);
+        }
         for r in self.regions() {
             tile.section = r.section;
             let [w, d] = tile.span();
@@ -419,6 +475,10 @@ impl Layout {
                     tile.set_start([x, y]);
                     if Self::inside(&tile, [lo, hi])
                         && !self.tiles.iter().any(|t| {
+                            if t.bin.shape.is_some() {
+                                return (x..x + w)
+                                    .any(|a| (y..y + d).any(|b| t.covers(tile.section, a, b)));
+                            }
                             let [tw, td] = t.span();
                             let [tx, ty] = t.start();
                             t.section == tile.section

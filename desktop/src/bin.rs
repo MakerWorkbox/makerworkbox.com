@@ -6,7 +6,7 @@ use std::sync::Arc;
 #[test]
 fn gridfinity_chamfer_profile_matches_on_all_four_sides() {
     let mut engine = Engine::default();
-    for span in [[4, 6], [3, 4], [1, 1]] {
+    for span in [[4, 6], [3, 4], [1, 2], [2, 1], [1, 1]] {
         let mut bin = Bin::default();
         bin.set_half_units(span);
         let geometry = bin.render(&mut engine, &|| false).unwrap();
@@ -176,6 +176,8 @@ impl Default for Finish {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Bin {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shape: Option<u64>,
     /// Each set bit subtracts half a cell from the corresponding whole-cell envelope.
     #[serde(default, skip_serializing_if = "whole")]
     pub half: [bool; 2],
@@ -203,6 +205,7 @@ impl Default for Bin {
         Self {
             half: [false; 2],
             half_pitch: false,
+            shape: None,
             tools: None,
             hf: None,
             width: 2,
@@ -325,6 +328,9 @@ impl Bin {
     }
 
     pub fn size_label(&self) -> String {
+        if let Some(mask) = self.shape {
+            return format!("HF · {} cells", mask.count_ones());
+        }
         if let Some(h) = self.hf {
             format!("{} × {} · {} mm", self.width, self.units()[1], h.height)
         } else {
@@ -337,6 +343,9 @@ impl Bin {
         }
     }
     pub fn export_name(&self) -> String {
+        if let Some(mask) = self.shape {
+            return format!("HF {} cells-{mask:x}", mask.count_ones());
+        }
         if let Some(h) = self.hf {
             format!("HF {}x{}x{}mm", self.width, self.units()[1], h.height)
         } else {
@@ -344,6 +353,10 @@ impl Bin {
         }
     }
     pub fn validate(&self) -> Result<Self, String> {
+        if let Some(mask) = self.shape {
+            crate::hf::shape::validate(self, mask)?;
+            return Ok(self.clone());
+        }
         if let Some(t) = &self.tools {
             if self.columns != 1
                 || self.rows != 1
@@ -491,7 +504,7 @@ impl Bin {
     ) -> Result<Arc<Geometry>, String> {
         self.validate()?;
         let mut files = MemoryFiles::default();
-        let (source, overrides) = if let Some(h) = self.hf {
+        let (source, mut overrides) = if let Some(h) = self.hf {
             let parameters = h.parameters(self.clone())?;
             let mut defs: Vec<(String, String)> = parameters
                 .as_object()
@@ -512,7 +525,10 @@ impl Bin {
                 self.overrides(),
             )
         };
-        let code = if self.tools.is_some() {
+        let code = if let Some(mask) = self.shape {
+            overrides.clear();
+            crate::hf::shape::source(self.hf.unwrap().case, mask).into_bytes()
+        } else if self.tools.is_some() {
             self.tool_source(std::str::from_utf8(source).map_err(|e| e.to_string())?)?
                 .into_bytes()
         } else {

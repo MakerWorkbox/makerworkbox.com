@@ -6,7 +6,23 @@ Use the compass in the upper-right corner of a 3D view. Drag the disc to orbit o
 
 Select a cell in **Dimensions** to set width and depth together. Change the height separately. Use **Interior** for dividers and the finger scoop, **Label shelf** for label options, and **Base and rim** for stacking and mounting. To try the website example, select **Presets** and then **2 × 1 · Snap label**.
 
-Use **File > Save project as** to write an editable `.mwb` project. Select **File > Open project** to load it. Select **Export** on the toolbar to save the solid as STL or single-material 3MF. Check the result in your slicer before printing. This preview does not load whole-suite backups.
+Select **Export** on the toolbar to save the solid as STL or single-material 3MF. Check the result in your slicer before printing.
+
+In **Cases**, select **Stacking tool case** for a solid stacking lid and bin retainers. The preset uses clip latches below 9 U total height and draw latches at 9 U or more. Cases at least two cells deep also get side stacking clips. You can change the hardware after applying the preset.
+
+## Work with projects
+
+Use **File > Save** (Ctrl+S) to save an editable `.mwb` project. Use **Save as** (Ctrl+Shift+S) for another copy. Open a project with Ctrl+O or select **File > Recent**. To open a project from Windows Explorer, choose **Open with** and select Maker Workbox Desktop. After an interruption, check Home for recovery copies and save the one you want to keep.
+
+Press Ctrl+K to find a workspace, command, or property group. For example, search for `puzzle` and press Enter to open **Joints and edges** in Baseplates. In Bins, turn on **Cutaway** to check the interior without changing the exported model.
+
+### Continue a web project on desktop
+
+1. In the web app, open **Projects** and select **Continue in desktop** for a saved design.
+2. In the desktop app, select **File > Import from web**. Open the downloaded JSON file, choose a web backup, or paste a design link.
+3. Review any skipped settings and select **Open as new project**. Check the dimensions and save the project as an `.mwb` file.
+
+The import creates a separate copy. Browser print queues, cases, and enclosures stay in the browser. A project can include one panel plan and one linear plan.
 
 Select the printer on the toolbar. The default is **Bambu Lab H3C**. Choose a model, adjust its settings, and select **Apply**. Select the printer name to edit or remove it. The fit check compares the model bounds with the nominal build volume at 0° and 90°. Check margins, supports, and other orientations in your slicer. The preferred slicer is saved with the project.
 
@@ -18,9 +34,11 @@ Use **Labels > Library** to append or export labels as CSV. Start with [labels.c
 
 Save spreadsheets as UTF-8 CSV with commas. Keep the exported `settings` column to preserve details such as pockets and fonts. Remove it for new designs that use defaults.
 
-In **HF bins**, choose **1 × 0.5** to halve the long edge. In **Planner**, select an HF layout and choose **Add 1 × 0.5** twice to fill one cell. Enable **Split long edge** to draw or resize in half steps. This follows the 90° rotation in the front corners.
+For HF medium organizers, choose **Half bin · 1 × 0.5** in the bin designer or on the **Selected bin** tab. In **Planner > Layout**, choose **Add half bin · 1 × 0.5** twice to fill one cell. **Snap to half depth** changes how you draw, move and resize bins. It follows the rotated front corners. HF large uses whole cells.
 
-Desktop reads project versions 1 through 21 and saves the version required by the project contents. Half-depth HF bins require version 21. Named or multiple drawers require version 20. Individual bin labels require version 19. Side shelves, front HF shelves and repeated Gridfinity snap slots require version 18. Half-size bins, half-cell placements and tool pockets require version 17. Explicit part-to-stock assignments require version 16. Projects with both cut plans, an SBC enclosure, a second bin system, an inline bin label, reserved edges, or a custom grid origin require version 15. The label library uses version 10. Editing a socket, negative volume, or spacer adds accessory settings and uses version 11.
+To make one open HF bin across sections, choose **Planner > Layout > Draw custom bin**. Click adjoining cells in the picker or on the layout. Click a cell again to remove it. For example, select all four cells in a front corner and the three directly behind them. Choose **Create bin**. To change the footprint, select the bin and choose **Edit footprint**. Custom bins use whole cells, standard walls and one compartment.
+
+Desktop reads project versions 1 through 22 and saves the version required by the project contents. Custom HF footprints require version 22. Half-depth HF bins require version 21. Named or multiple drawers require version 20. Individual bin labels require version 19. Side shelves, front HF shelves and repeated Gridfinity snap slots require version 18. Half-size bins, half-cell placements and tool pockets require version 17. Explicit part-to-stock assignments require version 16. Projects with both cut plans, an SBC enclosure, a second bin system, an inline bin label, reserved edges, or a custom grid origin require version 15. The label library uses version 10. Editing a socket, negative volume, or spacer adds accessory settings and uses version 11.
 
 ## Place bin labels
 
@@ -46,7 +64,7 @@ Clear **Customize each label** to use the shared design again. Your individual d
 5. Set the width, length, rotation and clearance for each pocket. Positive X moves right and positive Y moves toward the back. Overlap pockets at different depths to make a stepped recess.
 6. Select **Save tool…** for one pocket or **Save all…** for the set. In another solid bin, select **Load tools…** to append a saved profile. Check the preview before exporting. Invalid edits stay pending and do not change the printable model.
 
-Gridfinity width and depth change in half-cell steps. In **Planner**, select **Snap to half cells** to draw, move and resize bins in 21 mm increments. Fractional bins and bins offset by half a cell use 21 × 21 mm feet. HF organizers retain their original pitches. Keep bins off shaded edge strips when syncing with a GridClick baseplate.
+In **Gridfinity bins > Dimensions** or **Planner > Place a bin**, select **0.5 × 1**, **1 × 0.5**, or **0.5 × 0.5**. The Planner turns on **Snap to half cells** for these sizes. Use the width and depth controls for larger bins in 21 mm increments. Fractional bins and bins offset by half a cell use 21 × 21 mm feet. HF organizers retain their original pitches. Keep bins off shaded edge strips when syncing with a GridClick baseplate.
 
 ## Customize SCAD models
 

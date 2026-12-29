@@ -135,42 +135,68 @@ impl Desktop {
                     });
                     dimension(ui, "Width", &mut plate.size[0], 42., 2000.);
                     dimension(ui, "Depth", &mut plate.size[1], 42., 2000.);
-                    shell::section(ui, "Solid borders (21 mm)");
-                    ui.columns(4, |cols| {
-                        for ((col, on), label) in cols
-                            .iter_mut()
-                            .zip(&mut plate.half_edges)
-                            .zip(["Back", "Right", "Front", "Left"])
-                        {
-                            col.checkbox(on, label);
-                        }
-                    });
-                    shell::section(ui, "Grid alignment");
-                    for (alignment, labels) in plate
-                        .alignment
-                        .iter_mut()
-                        .zip([["Left", "Center", "Right"], ["Front", "Center", "Back"]])
-                    {
-                        ui.columns(3, |cols| {
-                            for (i, (col, label)) in cols.iter_mut().zip(labels).enumerate() {
-                                let value = 0.5 * i as f64;
-                                if col
-                                    .add_sized(
-                                        [col.available_width(), 29.],
-                                        shell::option_button(col, *alignment == value, label),
-                                    )
-                                    .clicked()
-                                {
-                                    *alignment = value;
-                                }
+                    if shell::group(
+                        ui,
+                        "Solid borders (21 mm)",
+                        format!("{} edges", plate.half_edges.iter().filter(|&&v| v).count()),
+                        false,
+                    ) {
+                        ui.columns(4, |cols| {
+                            for ((col, on), label) in cols
+                                .iter_mut()
+                                .zip(&mut plate.half_edges)
+                                .zip(["Back", "Right", "Front", "Left"])
+                            {
+                                col.checkbox(on, label);
                             }
                         });
                     }
-                    shell::section(ui, "Joints and edges");
-                    toggle(ui, "Puzzle joints", &mut plate.joints);
-                    toggle(ui, "Separate borders", &mut plate.separate);
-                    dimension(ui, "Corner radius", &mut plate.radius, 0., 20.);
-                    dimension(ui, "Chamfer", &mut plate.chamfer, 0., 1.);
+                    if shell::group(
+                        ui,
+                        "Grid alignment",
+                        format!(
+                            "{}% / {}%",
+                            100. * plate.alignment[0],
+                            100. * plate.alignment[1]
+                        ),
+                        false,
+                    ) {
+                        for (alignment, labels) in plate
+                            .alignment
+                            .iter_mut()
+                            .zip([["Left", "Center", "Right"], ["Front", "Center", "Back"]])
+                        {
+                            ui.columns(3, |cols| {
+                                for (i, (col, label)) in cols.iter_mut().zip(labels).enumerate() {
+                                    let value = 0.5 * i as f64;
+                                    if col
+                                        .add_sized(
+                                            [col.available_width(), 29.],
+                                            shell::option_button(col, *alignment == value, label),
+                                        )
+                                        .clicked()
+                                    {
+                                        *alignment = value;
+                                    }
+                                }
+                            });
+                        }
+                    }
+                    if shell::group(
+                        ui,
+                        "Joints and edges",
+                        if plate.joints {
+                            "Puzzle joints"
+                        } else {
+                            "No joints"
+                        },
+                        false,
+                    ) {
+                        toggle(ui, "Puzzle joints", &mut plate.joints);
+                        toggle(ui, "Separate borders", &mut plate.separate);
+                        dimension(ui, "Corner radius", &mut plate.radius, 0., 20.);
+                        dimension(ui, "Chamfer", &mut plate.chamfer, 0., 1.);
+                    }
                     shell::section(ui, "Preview and export");
                     state.peel = shell::tab_strip(
                         ui,

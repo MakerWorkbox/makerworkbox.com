@@ -97,7 +97,7 @@ thead{display:table-header-group}tr,svg,header{break-inside:avoid}header{break-a
         if let Some(error) = &plan.conflict {
             return Err(error.clone());
         }
-        let kind = if linear { "Linear" } else { "Panel" };
+        let kind = if linear { "Linear" } else { "Sheets" };
         let stock = if linear { "Bar" } else { "Sheet" };
         let dim = |n| j.dim(n);
         write!(html, "<section><h2>{kind} · {}</h2>Layout {} · {} parts · {} cuts · {} unplaced · {:.1}% used",
@@ -283,7 +283,7 @@ mod tests {
         assert!(html.contains("<h2>Linear · Workshop frame"));
         assert_eq!(html.matches("<h3>Stock to pull</h3>").count(), 2);
         assert!(html.contains("Length × width (in)") && html.contains("Length × width (mm)"));
-        assert!(html.contains("<h2>Panel · A &amp; B &lt;script&gt;</h2>Layout 2"));
+        assert!(html.contains("<h2>Sheets · A &amp; B &lt;script&gt;</h2>Layout 2"));
         assert!(html.contains("in · Trim") && html.contains("mm · Trim"));
         assert_eq!(
             html.matches("<svg ").count(),

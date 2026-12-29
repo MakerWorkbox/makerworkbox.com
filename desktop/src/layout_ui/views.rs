@@ -193,6 +193,12 @@ impl Planner {
             }
         };
         let tile = |r: Region, t: &Tile, c| {
+            if let (Some(mask), Some(h)) = (t.bin.shape, t.bin.hf) {
+                for cell in crate::hf::shape::cells(h.case, mask) {
+                    draw(cell.rect, h.height, c);
+                }
+                return;
+            }
             draw(
                 r.rect(t),
                 t.bin
@@ -201,6 +207,16 @@ impl Planner {
                 c,
             )
         };
+        if let (Some(mask), Some(case)) = (self.footprint, plan.case) {
+            for cell in crate::hf::shape::cells(case, mask) {
+                draw(
+                    cell.rect,
+                    case.preset().height,
+                    Color32::from_rgb(117, 255, 202),
+                );
+            }
+            return;
+        }
         if let Some(t) = self.selected.and_then(|i| plan.tiles.get(i))
             && let Some(r) = plan.regions().into_iter().find(|r| r.section == t.section)
         {
@@ -214,10 +230,7 @@ impl Planner {
         {
             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
             if !self.moving
-                && let Some(t) = plan
-                    .tiles
-                    .iter()
-                    .find(|t| t.section == r.section && t.contains(x, y))
+                && let Some(t) = plan.tiles.iter().find(|t| t.covers(r.section, x, y))
             {
                 tile(r, t, Color32::WHITE);
             } else {
@@ -246,7 +259,7 @@ impl Planner {
         }
     }
     pub(super) fn steps(&self, p: &Layout, section: Section) -> [u8; 2] {
-        if !self.half_snap {
+        if !self.half_snap || p.case.is_some_and(|case| !case.offers_half_depth()) {
             [2, 2]
         } else if p.case.is_some() {
             section.orient([2, 1])
@@ -289,6 +302,19 @@ impl Planner {
         x: u8,
         y: u8,
     ) -> Result<(), String> {
+        if let Some(mask) = &mut self.footprint
+            && p.case.is_some()
+        {
+            if x == 0 || y == 0 {
+                return Ok(());
+            }
+            let cell = crate::hf::shape::bit(section, (x - 1) / 2, (y - 1) / 2);
+            if p.blocked(self.selected.filter(|_| self.bin_panel)) & cell != 0 {
+                return Err("A bin already occupies this cell.".into());
+            }
+            *mask ^= cell;
+            return Ok(());
+        }
         if self.moving {
             let mut trial = p.clone();
             let t = self
@@ -303,11 +329,7 @@ impl Planner {
             trial.validate()?;
             *p = trial;
             self.moving = false;
-        } else if let Some(i) = p
-            .tiles
-            .iter()
-            .position(|t| t.section == section && t.contains(x, y))
-        {
+        } else if let Some(i) = p.tiles.iter().position(|t| t.covers(section, x, y)) {
             self.selected = Some(i);
         } else {
             let mut trial = p.clone();

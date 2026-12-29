@@ -39,6 +39,14 @@ test('layout rejects overlaps, restores named designs, backs up and builds plate
   await page.getByLabel('Project name').fill('Parts');
   await page.click('#wb form button');
   await page.getByRole('button', { name: 'Favorite' }).click();
+  const desktop = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Continue in desktop' }).click();
+  const file = JSON.parse(readFileSync(await (await desktop).path(), 'utf8'));
+  expect(file.format).toBe('makerworkbox/project/1');
+  expect(file.project.name).toBe('Parts');
+  expect(file.project.layout.bins).toHaveLength(2);
+  expect(file.project).not.toHaveProperty('queueId');
+  await expect(page.locator('#wb-note')).toContainText('Import from web');
   const event = page.waitForEvent('download');
   await page.click('#backup');
   const backup = await (await event).path();

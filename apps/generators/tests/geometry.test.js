@@ -438,11 +438,15 @@ for (const [distribution, label, nx, ny, slope] of [
       storehouse,
     );
     const vertices = checkMesh(data);
-    const { rimW, rimD, h, recess, pocketWidth, pocketDepth, setback } = storehouse(s);
+    const { w, flare, rimD, h, recess, pocketWidth, pocketDepth, setback } = storehouse(s);
+    // A continuous shelf has equal gaps at the two walls and between sockets.
+    const inside = w + flare * (h - 1.5) / (h - 0.02) - 2 * s.wall;
+    const gap = (inside - nx * pocketWidth) / (nx + 1);
+    assert(gap > 0);
     const floor = vertices.filter((v) => Math.abs(v[2] - (h - 1.5 - recess)) < 0.001);
     for (let row = 0; row < ny; row++)
       for (let col = 0; col < nx; col++) {
-        const center = rimW * ((col + 0.5) / nx - 0.5);
+        const center = -inside / 2 + (col + 1) * gap + (col + 0.5) * pocketWidth;
         const rear = row === ny - 1 ? rimD / 2 - setback : -s.wall / 2 - 1;
         for (const sign of [-1, 1])
           assert(
@@ -456,10 +460,11 @@ for (const [distribution, label, nx, ny, slope] of [
     const front = rimD / 2 - setback - pocketDepth - 1;
     const lip = vertices.filter(([, y]) => Math.abs(y - front) < 0.001);
     assert(lip.some(([, , z]) => Math.abs(z - (h - 1.5)) < 0.001));
-    if (nx === 1) assert(vertices.some(([x,y,z]) => Math.abs(x) <= s.wall && Math.abs(y-front) < 0.001 && Math.abs(z-h) < 0.001));
-    if (nx === 1) assert(!vertices.some(([x,y,z]) =>
-      Math.abs(x) <= s.wall && y > front + 0.001 && y <= front + pocketDepth + 2 && z > h - 1.499
-    ), 'Divider obstructs shared label');
+    // Both divider axes stop at shelf height, even outside the label pockets.
+    assert(!vertices.some(([x,y,z]) =>
+      Math.abs(x) < inside / 2 - 1 && Math.abs(y) < rimD / 2 - 4 &&
+      (Math.abs(x) <= s.wall || Math.abs(y) <= s.wall) && z > h - 1.499
+    ), 'Divider protrudes above the shelf');
     const view = new DataView(data.buffer);
     const supports = new Set();
     for (let p = 96; p < data.length; p += 50) {

@@ -96,4 +96,8 @@ html[data-theme] body .library input[type=checkbox]:is(:checked,:not(:checked)){
   .library-actions{margin-bottom:8px}
   .library input[placeholder]{font-size:16px;min-width:0}
   #label-actions button{min-height:44px}
+  .library li[data-slot] .group {padding-block:4px}
+  .library li[data-slot] button:is([title="Edit"],[title="Duplicate"],[title="Delete"]) {
+    min-width:36px;min-height:40px;font-size:18px;opacity:1;
+  }
 }

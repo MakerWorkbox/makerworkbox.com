@@ -180,6 +180,9 @@ fn bin_version(
                 .chain(interior)
                 .flat_map(|p| p.tiles.iter().map(|t| &t.bin)),
         );
+    if bins.clone().any(|b| b.shape.is_some()) {
+        return 22;
+    }
     if layout.is_some_and(Layout::needs_v21) || bins.clone().any(|b| b.hf.is_some() && b.half[1]) {
         return 21;
     }
@@ -249,7 +252,9 @@ pub fn open(path: &Path) -> Result<Project, String> {
         project.interior.as_ref(),
     );
     project.cabinet.validate()?;
-    let required_bin_version = if project.cabinet.needs_v21() {
+    let required_bin_version = if project.cabinet.has_shapes() || required_bin_version == 22 {
+        22
+    } else if project.cabinet.needs_v21() {
         21
     } else if project.cabinet.standard() {
         required_bin_version
@@ -373,6 +378,26 @@ pub fn open(path: &Path) -> Result<Project, String> {
 }
 
 pub fn save(path: &Path, project: &Project) -> Result<(), String> {
+    write(path, &encode(project)?)
+}
+
+pub fn save_checked(path: &Path, project: &Project, before: Stamp) -> Result<Stamp, String> {
+    let data = encode(project)?;
+    write_with(path, before, |f| {
+        f.write_all(&data).map_err(|e| e.to_string())
+    })?;
+    let after = stamp(path)?;
+    let mut readback = Vec::new();
+    File::open(path)
+        .and_then(|f| f.take(data.len() as u64 + 1).read_to_end(&mut readback))
+        .map_err(|e| e.to_string())?;
+    if data != readback || stamp(path)? != after {
+        return Err("The file changed while saving. Save a copy instead.".into());
+    }
+    Ok(after)
+}
+
+pub(crate) fn encode(project: &Project) -> Result<Vec<u8>, String> {
     if let Some(accessory) = project.accessory {
         accessory.validate()?;
     }
@@ -399,7 +424,9 @@ pub fn save(path: &Path, project: &Project) -> Result<(), String> {
         project.interior.as_ref(),
     );
     project.cabinet.validate()?;
-    let required_bin_version = if project.cabinet.needs_v21() {
+    let required_bin_version = if project.cabinet.has_shapes() || required_bin_version == 22 {
+        22
+    } else if project.cabinet.needs_v21() {
         21
     } else if project.cabinet.standard() {
         required_bin_version
@@ -525,7 +552,7 @@ pub fn save(path: &Path, project: &Project) -> Result<(), String> {
     if data.len() > MAX_FILE {
         return Err("Split the queue before saving this project.".into());
     }
-    write(path, &data)
+    Ok(data)
 }
 
 pub fn write(path: &Path, data: &[u8]) -> Result<(), String> {
@@ -576,6 +603,7 @@ fn publish(staged: tempfile::NamedTempFile, path: &Path, before: Stamp) -> Resul
 pub struct History {
     current: Project,
     saved: Project,
+    unsaved_copy: bool,
     undo: Vec<Project>,
     redo: Vec<Project>,
     revision: u64,
@@ -620,10 +648,14 @@ impl History {
         self.revision
     }
     pub fn dirty(&self) -> bool {
-        self.current != self.saved
+        self.unsaved_copy || self.current != self.saved
     }
     pub fn mark_saved(&mut self) {
+        self.unsaved_copy = false;
         self.saved = self.current.clone();
+    }
+    pub fn require_save(&mut self) {
+        self.unsaved_copy = true;
     }
     pub fn can_undo(&self) -> bool {
         !self.undo.is_empty()

@@ -1,3 +1,6 @@
+mod find;
+pub(crate) use find::Find;
+
 use crate::Desktop;
 pub use chrome::fonts;
 use workbox_cad_ui::theme;
@@ -73,6 +76,55 @@ use workbox_scad_ui::{
     Icon,
     shell::{self as chrome, App, Host},
 };
+
+/// A common disclosure row for the workbenches. Keep child IDs and keyboard focus stable.
+pub fn group(ui: &mut Ui, title: &str, summary: impl Into<String>, reveal: bool) -> bool {
+    let id = ui.scope_id().with(("group", title));
+    let jump = egui::Id::unique("find-property");
+    let request = ui.data(|d| d.get_temp::<(&'static str, u64)>(jump));
+    let reveal = reveal
+        || request.is_some_and(|(section, frame)| {
+            section == title && ui.ctx().cumulative_frame_nr().saturating_sub(frame) < 5
+        });
+    let mut open = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(true);
+    if reveal {
+        open = true;
+        ui.data_mut(|d| d.remove::<(&'static str, u64)>(jump));
+        ui.scroll_to_cursor_animation(Some(egui::Align::Min), egui::style::ScrollAnimation::none());
+    }
+    ui.add_space(4.);
+    let summary = summary.into();
+    let w = ui.available_width();
+    let heading = egui::FontFamily::Name("Workbox heading".into());
+    let mut label = egui::RichText::new(title).strong().size(14.);
+    if ui.fonts(|f| f.families().contains(&heading)) {
+        label = label.family(heading);
+    }
+    let mut button = egui::Button::new(label)
+        .frame_when_inactive(false)
+        .truncate();
+    let arrow = Icon::ChevronDown.image(ui);
+    let arrow = if open {
+        arrow
+    } else {
+        arrow.rotate(-std::f32::consts::FRAC_PI_2, egui::vec2(0.5, 0.5))
+    };
+    button = if open || summary.is_empty() {
+        button.right_text(arrow)
+    } else {
+        button.right_text((egui::RichText::new(&summary).small().weak(), arrow))
+    };
+    let r = ui.add_sized([w, theme::ROW], button);
+    if r.clicked() {
+        open = !open;
+        ui.ctx().request_repaint();
+    }
+    if !open && !summary.is_empty() {
+        r.on_hover_text(summary);
+    }
+    ui.data_mut(|d| d.insert_temp(id, open));
+    open
+}
 
 pub fn dimension(ui: &mut Ui, name: &str, value: &mut f64, min: f64, max: f64) {
     field_response(ui, name, |ui| {
@@ -348,59 +400,7 @@ impl Desktop {
                 if self.batch.saving.is_some() {
                     ui.disable();
                 }
-                let mut open = false;
-                let mut save = false;
-                ui.menu_button(("File", Icon::ChevronDown.image(ui)), |ui| {
-                    if ui
-                        .button("Open project…")
-                        .on_hover_text("Open a Maker Workbox project (.mwb)")
-                        .clicked()
-                    {
-                        open = true;
-                        ui.close();
-                    }
-                    if ui
-                        .button("Save project as…")
-                        .on_hover_text("Save the Maker Workbox project (.mwb)")
-                        .clicked()
-                    {
-                        save = true;
-                        ui.close();
-                    }
-                });
-                if open {
-                    self.error = self.open().err();
-                }
-                if save {
-                    self.error = self.save().err();
-                }
-                if matches!(self.tab, Tab::Home | Tab::Gallery) {
-                    return;
-                }
-                let undo = ui
-                    .add_enabled_ui(self.history.can_undo(), |ui| Icon::Undo2.tool(ui, "Undo"))
-                    .inner
-                    .clicked();
-                let redo = ui
-                    .add_enabled(
-                        self.history.can_redo(),
-                        egui::Button::image(Icon::Undo2.image(ui).uv(egui::Rect {
-                            min: egui::pos2(1., 0.),
-                            max: egui::pos2(0., 1.),
-                        }))
-                        .frame_when_inactive(false),
-                    )
-                    .on_hover_text("Redo")
-                    .clicked();
-                if undo || redo {
-                    if undo {
-                        self.history.undo();
-                    } else {
-                        self.history.redo();
-                    }
-                    self.planner.clear_selection();
-                    self.error = None;
-                }
+                self.project_commands(ui);
             },
         );
         if settings {

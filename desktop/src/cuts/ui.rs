@@ -54,6 +54,7 @@ pub struct Workbench {
     sheet_editor: bool,
     reveal: bool,
     selected_id: Option<String>,
+    selected_copy: Option<usize>,
     cell_error: Option<String>,
 }
 impl Workbench {
@@ -117,12 +118,27 @@ impl Workbench {
         })}).collect();
         serde_json::json!({"job":d.job,"choice":d.choice,"alternatives":alternatives,"plan":self.plans[d.choice],"page":self.page,"step":self.step,"offcuts":self.offcuts})
     }
+    fn follow_part(&mut self) {
+        self.selected_copy = None;
+        let Some(plan) = self.plans.get(self.chosen) else {
+            return;
+        };
+        let contains =
+            |layout: &engine::Layout| layout.placements.iter().any(|p| p.part == self.selected);
+        if !plan.layouts.get(self.page).is_some_and(contains)
+            && let Some(page) = plan.layouts.iter().position(contains)
+        {
+            self.page = page;
+            self.step = None;
+        }
+    }
     fn refresh(&mut self, d: &Design) {
         if self.cached.as_ref() != Some(&d.job) {
             let page = if self.sheet_editor { self.page } else { 0 };
             self.cached = Some(d.job.clone());
             self.plans = engine::optimize(&d.job);
             self.step = None;
+            self.selected_copy = None;
             self.page = page.min(self.plans[d.choice].layouts.len().saturating_sub(1));
         }
         if self.chosen != d.choice {
@@ -432,7 +448,11 @@ impl Workbench {
             self.section,
         );
         let old = self.section;
+        let before = self.selected_id.clone();
         self.draw_section(ui, job, blades, old);
+        if old == 0 && before.is_some() && before != self.selected_id {
+            self.follow_part();
+        }
         if old != section {
             self.selected_id = None;
             self.section = section;
@@ -651,7 +671,7 @@ impl Desktop {
             next_mode = if crate::shell::tab_strip(
                 ui,
                 174.,
-                &["Linear", "Panel"],
+                &["Linear", "Sheets"],
                 usize::from(active == Mode::Sheet),
             ) == 0
             {
@@ -770,7 +790,7 @@ impl Desktop {
         let previous = self.cutter.view();
         let panel=canvas.show(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
-                optimize = ui.add_enabled(!example,primary("Optimize")).on_disabled_hover_text("Add this plan to the project first.").clicked();
+
                 let project = self.history.project();
                 let both = project.other_cuts.is_some();
                 let label = if both { "Print both…" } else if project.cuts.as_ref().is_some_and(|saved|saved.job.mode != d.job.mode) { "Print project…" } else { "Print plan…" };
@@ -840,6 +860,9 @@ impl Desktop {
                     }
                     });});
                 }
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    optimize = ui.add_enabled(!example, primary("Optimize")).on_disabled_hover_text("Add this plan to the project first.").clicked();
+                });
             });
             if optimize && let Some(choice)=self.cutter.plans.iter().position(|p|p.conflict.is_none()){
                     d.choice=choice;

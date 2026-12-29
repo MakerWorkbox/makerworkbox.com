@@ -31,6 +31,7 @@ pub struct Planner {
     split: Split,
     moving: bool,
     half_snap: bool,
+    footprint: Option<u64>,
     resize: Option<resize::Drag>,
     bin_panel: bool,
     placement_error: Option<String>,
@@ -55,6 +56,7 @@ impl Planner {
         }
     }
     pub fn clear_selection(&mut self) {
+        self.footprint = None;
         self.cabinet = Default::default();
         self.selected = None;
         self.resize = None;
@@ -202,10 +204,36 @@ impl Planner {
         }
         ui.separator();
         crate::shell::section(ui, "Place a bin");
+        if let Some(case) = p.case
+            && !p.legacy_hf()
+            && let Some(mask) = crate::sidebar::hf_picker::draw(
+                ui,
+                case,
+                None,
+                p.blocked(None),
+                &mut self.footprint,
+            )
+        {
+            self.selected = Some(p.add(crate::hf::shape::tile(case, mask))?);
+            self.moving = false;
+        }
+        if self.footprint.is_some() {
+            self.moving = false;
+            return Ok(());
+        }
+        if p.case.is_none()
+            && let Some(span) = crate::sidebar::grid_half_sizes(ui, None)
+        {
+            let mut bin = p.new_bin(1, 1);
+            bin.set_half_units(span);
+            self.selected = Some(p.add(Tile::new(0, 0, bin))?);
+            self.half_snap = true;
+            self.moving = false;
+        }
         ui.horizontal_wrapped(|ui| {
-            if p.case.is_some()
+            if p.case.is_some_and(Case::offers_half_depth)
                 && ui
-                    .button("Add 1 × 0.5")
+                    .button("Add half bin · 1 × 0.5")
                     .on_hover_text("Half the long edge of one HF cell")
                     .clicked()
             {
@@ -222,11 +250,15 @@ impl Planner {
             if ui
                 .add_enabled(
                     current.hf.map(|h| h.case) == p.case,
-                    Button::new(format!(
-                        "Add current {} × {}",
-                        current.units()[0],
-                        current.units()[1]
-                    )),
+                    Button::new(if let Some(mask) = current.shape {
+                        format!("Add current · {} cells", mask.count_ones())
+                    } else {
+                        format!(
+                            "Add current {} × {}",
+                            current.units()[0],
+                            current.units()[1]
+                        )
+                    }),
                 )
                 .on_disabled_hover_text("Choose the matching system in Bins first.")
                 .clicked()
@@ -245,6 +277,24 @@ impl Planner {
             return Ok(());
         };
 
+        if let (Some(case), Some(mask)) = (p.case, p.tiles[i].bin.shape) {
+            crate::shell::section(ui, &p.tiles[i].bin.size_label());
+            ui.text_edit_singleline(&mut p.tiles[i].name);
+            if let Some(next) = crate::sidebar::hf_picker::draw(
+                ui,
+                case,
+                Some(mask),
+                p.blocked(Some(i)),
+                &mut self.footprint,
+            ) {
+                p.tiles[i].bin.shape = Some(next);
+            }
+            if ui.button("Remove").clicked() {
+                p.tiles.remove(i);
+                self.clear_selection();
+            }
+            return Ok(());
+        }
         let t = &mut p.tiles[i];
         crate::shell::section(ui, &format!("Bin {}  ·  {}", i + 1, t.bin.size_label()));
         let mut copy = false;
@@ -289,6 +339,14 @@ impl Planner {
                 workbox_cad_ui::theme::stepper(&mut cols[2], "Height (U)", &mut t.bin.height, 20);
             }
         });
+        if t.bin.hf.is_none() {
+            if let Some(span) = crate::sidebar::grid_half_sizes(ui, Some(t.bin.half_units())) {
+                t.bin.set_half_units(span);
+                self.half_snap = true;
+            }
+        } else if crate::sidebar::half_bin_preset(ui, &mut t.bin) {
+            self.half_snap = true;
+        }
         if self.interior && !crate::sidebar::tool_editor(ui, &mut t.bin) {
             ui.columns(2, |cols| {
                 workbox_cad_ui::theme::stepper(
@@ -353,17 +411,18 @@ impl Planner {
                 Some((r.section, x, y))
             })
         };
-        let tile_at = |p: &Layout, section, x, y| {
-            p.tiles
-                .iter()
-                .position(|t| t.section == section && t.contains(x, y))
-        };
-        if !self.moving
+        let tile_at =
+            |p: &Layout, section, x, y| p.tiles.iter().position(|t| t.covers(section, x, y));
+        if self.footprint.is_none()
+            && !self.moving
             && response.drag_started()
             && let Some((section, x, y)) = ui.input(|i| i.pointer.press_origin()).and_then(pick)
             && let Some([sx, sy]) = self.snap(p, section, x, y)
         {
-            self.drag = Some((section, sx, sy, tile_at(p, section, x, y)));
+            let hit = tile_at(p, section, x, y);
+            if !hit.is_some_and(|i| p.tiles[i].bin.shape.is_some()) {
+                self.drag = Some((section, sx, sy, hit));
+            }
         }
         let cursor = response.interact_pointer_pos().and_then(pick);
         if response.clicked()
@@ -503,13 +562,14 @@ impl Planner {
             let [x, y, w, d] = r.rect(t);
             Rect::from_min_max(point(x, y), point(x + w, y + d)).shrink(2.)
         };
-        let hovered = if self.drag.is_none() && ui.rect_contains_pointer(board) {
-            ui.input(|i| i.pointer.hover_pos())
-                .and_then(pick)
-                .and_then(|(section, x, y)| tile_at(p, section, x, y))
-        } else {
-            None
-        };
+        let hovered =
+            if self.footprint.is_none() && self.drag.is_none() && ui.rect_contains_pointer(board) {
+                ui.input(|i| i.pointer.hover_pos())
+                    .and_then(pick)
+                    .and_then(|(section, x, y)| tile_at(p, section, x, y))
+            } else {
+                None
+            };
         let mut remove = None;
         for (i, t) in p.tiles.iter().enumerate() {
             if !regions.iter().any(|r| r.section == t.section) {
@@ -523,6 +583,19 @@ impl Planner {
                 let [r, g, b] = crate::layout::tile_color(i);
                 Color32::from_rgb(r, g, b)
             };
+            if let (Some(mask), Some(h)) = (t.bin.shape, t.bin.hf) {
+                for c in crate::hf::shape::cells(h.case, mask) {
+                    let [x, y, w, d] = c.rect;
+                    paint.rect(
+                        Rect::from_min_max(point(x, y), point(x + w, y + d)).shrink(1.),
+                        3,
+                        color.gamma_multiply(0.6),
+                        egui::Stroke::new(1., color),
+                        egui::StrokeKind::Inside,
+                    );
+                }
+                continue;
+            }
             top_view::draw(ui, &paint, t, r, color, selected);
             if !self.moving && hovered == Some(i) {
                 match top_view::actions(ui, r, i) {
@@ -534,6 +607,16 @@ impl Planner {
                     Some(top_view::Action::Delete) => remove = Some(i),
                     None => {}
                 }
+            }
+        }
+        if let (Some(mask), Some(case)) = (self.footprint, p.case) {
+            for c in crate::hf::shape::cells(case, mask) {
+                let [x, y, w, d] = c.rect;
+                paint.rect_filled(
+                    Rect::from_min_max(point(x, y), point(x + w, y + d)).shrink(1.),
+                    3,
+                    accent(ui).gamma_multiply(0.65),
+                );
             }
         }
         if let Some(i) = remove {
@@ -677,12 +760,16 @@ impl Desktop {
             } else {
                 "Layout"
             };
+            let previous_panel = planner.bin_panel;
             planner.bin_panel = crate::shell::tab_strip(
                 ui,
                 ui.available_width(),
                 &[label, "Selected bin"],
                 usize::from(planner.bin_panel),
             ) == 1;
+            if previous_panel != planner.bin_panel {
+                planner.footprint = None;
+            }
             egui::ScrollArea::vertical()
                 .id_salt(planner.bin_panel)
                 .show(ui, |ui| {
@@ -739,6 +826,11 @@ impl Desktop {
                             .on_disabled_hover_text("Choose the matching system in Bins first.")
                             .clicked()
                         {
+                            if current.shape.is_some() {
+                                plan.tiles[i].section = Section::Main;
+                                plan.tiles[i].set_start([1, 1]);
+                            }
+                            planner.footprint = None;
                             plan.tiles[i].bin = current;
                         }
                     }
@@ -762,8 +854,8 @@ impl Desktop {
                 if plan.case.is_none() {
                     ui.checkbox(&mut planner.half_snap, "Snap to half cells")
                         .on_hover_text("Draw, move and resize in 21 mm steps.");
-                } else {
-                    ui.checkbox(&mut planner.half_snap,"Split long edge").on_hover_text("Draw, move and resize in half-depth steps, including the rotated front corners.");
+                } else if plan.case.is_some_and(Case::offers_half_depth) {
+                    ui.checkbox(&mut planner.half_snap,"Snap to half depth").on_hover_text("Draw, move and resize in half-depth steps, including the rotated front corners.");
                 }
                 if ui.available_width() >= 310. {
                     if plan.legacy_hf() {
@@ -863,7 +955,7 @@ impl Desktop {
                     }
                     if current_geometry {
                         planner.highlight(&ui, project);
-                        planner.handles(&ui, project, &mut plan, rev);
+                        if planner.footprint.is_none(){planner.handles(&ui, project, &mut plan, rev);}
                     }
                     if let Some(hit) = hit
                         && current_geometry
@@ -901,6 +993,149 @@ impl Desktop {
 }
 
 #[test]
+fn click_across_rotated_sections() {
+    let mut p = Layout::for_case(Case::Large);
+    let mut planner = Planner {
+        footprint: Some(0),
+        ..Default::default()
+    };
+    for (section, x, y) in [
+        (Section::Left, 1, 1),
+        (Section::Left, 3, 1),
+        (Section::Left, 1, 3),
+        (Section::Left, 3, 3),
+        (Section::Main, 1, 7),
+        (Section::Main, 3, 7),
+        (Section::Main, 5, 7),
+    ] {
+        planner.choose(&mut p, section, x, y).unwrap();
+    }
+    let mask = planner.footprint.unwrap();
+    assert_eq!(mask, (15u64 << 40) | (7 << 30));
+    p.add(crate::hf::shape::tile(Case::Large, mask)).unwrap();
+    assert!(planner.choose(&mut p, Section::Left, 2, 2).is_err());
+    planner.footprint = None;
+    planner.choose(&mut p, Section::Left, 2, 2).unwrap();
+    assert_eq!(planner.selected, Some(0));
+}
+
+#[test]
+fn draw_seven_cells_in_planner() {
+    use egui_kittest::{Harness, kittest::Queryable};
+    let mut h = Harness::builder()
+        .with_context_setup(crate::shell::fonts)
+        .with_size(vec2(360., 1200.))
+        .build_ui_state(
+            |ui, (planner, p)| planner.setup(ui, p, Bin::default()).unwrap(),
+            (Planner::default(), Layout::for_case(Case::Medium)),
+        );
+    h.run();
+    h.get_by_label("Draw custom bin").click();
+    h.run();
+    for name in [
+        "Front left · 1 × 1",
+        "Front left · 2 × 1",
+        "Front left · 1 × 2",
+        "Front left · 2 × 2",
+        "Main · 1 × 4",
+        "Main · 2 × 4",
+        "Main · 3 × 4",
+        "Main · 4 × 4",
+        "Main · 4 × 4",
+    ] {
+        h.get_by_label(name).click();
+        h.run();
+    }
+    h.get_by_label("Create bin").click();
+    h.run();
+    assert_eq!(h.state().1.blocked(None), (15u64 << 40) | (7 << 30));
+}
+
+#[test]
+fn gridfinity_half_sizes_pack_one_cell() {
+    use egui_kittest::{Harness, kittest::Queryable};
+    for (label, span, count) in [
+        ("0.5 × 1", [1, 2], 2),
+        ("1 × 0.5", [2, 1], 2),
+        ("0.5 × 0.5", [1, 1], 4),
+    ] {
+        let plan = Layout {
+            width: 42.,
+            depth: 42.,
+            ..Default::default()
+        };
+        let mut h = Harness::builder()
+            .with_context_setup(crate::shell::fonts)
+            .with_size(vec2(320., 1300.))
+            .build_ui_state(
+                |ui, (planner, p)| {
+                    if planner.selected.is_some() {
+                        planner.edit(ui, p).unwrap();
+                    } else {
+                        planner.setup(ui, p, Bin::default()).unwrap();
+                    }
+                },
+                (Planner::default(), plan),
+            );
+        h.run();
+        for i in 0..count {
+            h.get_by_label(label).click();
+            h.run();
+            assert!(h.state().0.half_snap);
+            assert_eq!(h.state().1.tiles[i].bin.half_units(), span);
+            h.state_mut().0.clear_selection();
+            h.run();
+        }
+        let p = &h.state().1;
+        p.validate().unwrap();
+        assert_eq!(p.used_cells(), 1.);
+        assert_eq!(p.jobs(&[]).unwrap()[0].bin().unwrap().half_units(), span);
+    }
+}
+
+#[test]
+fn hf_planner_size_actions() {
+    use egui_kittest::{Harness, kittest::Queryable};
+    for case in [Case::Medium, Case::Legacy, Case::Large] {
+        let mut h = Harness::builder()
+            .with_context_setup(crate::shell::fonts)
+            .with_size(vec2(360., 1200.))
+            .build_ui_state(
+                |ui, (planner, p)| {
+                    if planner.selected.is_some() {
+                        planner.edit(ui, p).unwrap();
+                    } else {
+                        planner.setup(ui, p, Bin::default()).unwrap();
+                    }
+                },
+                (Planner::default(), Layout::for_case(case)),
+            );
+        h.run();
+        let add = "Add half bin · 1 × 0.5";
+        let resize = "Half bin · 1 × 0.5";
+        assert_eq!(h.query_by_label(add).is_some(), case != Case::Large);
+        h.get_by_label("Add 1 × 1").click();
+        h.run();
+        if case == Case::Large {
+            assert!(h.query_by_label(resize).is_none());
+            assert_eq!(h.state().1.tiles[0].bin.units(), [1., 1.]);
+            continue;
+        }
+        h.get_by_label(resize).click();
+        h.run();
+        assert_eq!(h.state().1.tiles[0].bin.units(), [1., 0.5]);
+        h.state_mut().0.clear_selection();
+        h.run();
+        h.get_by_label(add).click();
+        h.run();
+        let p = &h.state().1;
+        assert_eq!(p.tiles[1].start(), [1, 2]);
+        assert_eq!(p.used_cells(), 1.);
+        p.validate().unwrap();
+    }
+}
+
+#[test]
 fn hf_long_edge_pairs() {
     use crate::project::{Project, open, save};
     let mut engine = scad_engine::Engine::default();
@@ -927,6 +1162,11 @@ fn hf_long_edge_pairs() {
             ..Default::default()
         };
         for section in [Section::Left, Section::Right] {
+            if case == Case::Large {
+                planner.choose(&mut p, section, 1, 1).unwrap();
+                assert_eq!(p.tiles.last().unwrap().span(), [2, 2]);
+                continue;
+            }
             for x in 1..=2 {
                 planner.choose(&mut p, section, x, 1).unwrap();
             }

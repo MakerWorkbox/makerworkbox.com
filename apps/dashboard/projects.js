@@ -1,4 +1,5 @@
 import { validatePlan } from './layout.js';
+import { projectFile } from './planner/project-file.js';
 import { queueSnapshot, replaceQueue } from './queue.js';
 import { saveSnapshot, loadSnapshot, discardSnapshot } from './queue-store.js';
 const projectsKey = 'makerworkbox.projects.v1';
@@ -143,11 +144,19 @@ async function restore(file) {
   for (const p of old) if (!retained.has(p.queueId)) discardSnapshot(p.queueId);
   location.reload();
 }
+function download(text, filename) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
 export function projects(ui) {
   const { body, note, open, snapshot } = ui;
   const revision = localStorage.getItem(projectsKey);
   const rows = read().sort((a, b) => Number(b.favorite) - Number(a.favorite) || b.date - a.date);
   body.innerHTML = `<h2>Saved projects</h2><p>Save the layout, print queue and settings in open bin, baseplate and case tools. Queue snapshots stay in this browser.</p>
+    <p>The web app needs no installation. To keep a project as a file, choose <strong>Continue in desktop</strong>, then open the downloaded JSON in Maker Workbox desktop with <strong>File → Import from web…</strong>. Use a full backup to include labels and cut plans.</p>
     <form class="row"><input class="grow" aria-label="Project name" required maxlength="80" placeholder="Electronics drawer">
     <button class="primary">Save project</button></form><div id="recent"></div>
     <div class="card"><strong>Back up this browser</strong><p>Includes saved projects, the current layout, labels, cut projects, saw and printer profiles, and preferences. Save open designs first. Print queues are excluded from backups and shared links.</p>
@@ -203,7 +212,7 @@ export function projects(ui) {
     const el = document.createElement('div');
     el.className = 'row card';
     el.innerHTML =
-      '<button aria-label="Favorite"></button><div class="grow"><strong></strong><small></small></div><button>Open</button><button>Copy link</button><button>Delete</button>';
+      '<button aria-label="Favorite"></button><div class="grow"><strong></strong><small></small></div><button>Open</button><button>Copy link</button><button>Continue in desktop</button><button>Delete</button>';
     el.querySelector('strong').textContent = p.name;
     el.querySelector('small').textContent =
       new Date(p.date).toLocaleDateString() +
@@ -213,7 +222,7 @@ export function projects(ui) {
       Object.keys(p.tools).length +
       ' tool presets' +
       (p.queued ? ' · ' + p.queued + ' queued' : '');
-    const [star, load, share, remove] = el.querySelectorAll('button');
+    const [star, load, share, desktop, remove] = el.querySelectorAll('button');
     star.textContent = p.favorite ? '★' : '☆';
     star.setAttribute('aria-pressed', String(p.favorite));
     star.onclick = () => {
@@ -241,23 +250,26 @@ export function projects(ui) {
         prompt('Copy this link, including layout text and settings.', url);
       }
     };
+    desktop.onclick = () => {
+      try {
+        const name = p.name.replace(/[^a-z0-9_-]+/gi, '-');
+        download(projectFile(checkProject(p)), 'makerworkbox-' + name + '.json');
+        note('In Maker Workbox desktop, choose File → Import from web… and select the downloaded JSON.');
+      } catch (e) {
+        note(e.message);
+      }
+    };
     remove.onclick = () => {
       if (confirm('Delete “' + p.name + '” and its saved queue?') && save(rows.filter((r) => r !== p)))
         discardSnapshot(p.queueId);
     };
     $('#recent').append(el);
   }
-  $('#backup').onclick = () => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(
-      new Blob([JSON.stringify({ format: 'makerworkbox/1', data: backup() })], {
-        type: 'application/json',
-      }),
+  $('#backup').onclick = () =>
+    download(
+      JSON.stringify({ format: 'makerworkbox/1', data: backup() }),
+      'makerworkbox-' + new Date().toISOString().slice(0, 10) + '.json',
     );
-    a.download = 'makerworkbox-' + new Date().toISOString().slice(0, 10) + '.json';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-  };
   const file = $('[type=file]');
   $('#restore').onclick = () => file.click();
   file.onchange = async () => {

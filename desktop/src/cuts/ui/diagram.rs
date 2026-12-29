@@ -2,6 +2,15 @@ use super::*;
 use egui::{Align2, FontId, Stroke, StrokeKind, pos2, vec2};
 use engine::{Layout, Rect};
 impl Workbench {
+    fn reveal_part(&mut self, job: &Job, part: usize, copy: usize) {
+        self.section = 0;
+        self.sheet_editor = false;
+        self.selected = part;
+        self.selected_copy = Some(copy);
+        self.selected_id = Some(job.parts[part].id.clone());
+        self.reveal = true;
+    }
+
     pub(crate) fn plan_file(&self, path: &Path) -> Result<(), String> {
         let job = self.cached.as_ref().ok_or("Open a cut project.")?;
         let plan = &self.plans[self.chosen];
@@ -104,11 +113,11 @@ impl Workbench {
             ui.data(|d| d.get_temp::<f32>(split))
                 .unwrap_or(if linear { 0.28 } else { 0.54 });
         let h = (available * ratio)
-            .min(available - 155.)
+            .min(available - 185.)
             .min(if linear { 146. } else { fit.max(80.) })
             .max(48.);
         let selected = (self.section == 0).then_some(self.selected);
-        let (view, highlight) = diagram(ui, job, layout, h, selected);
+        let (view, mut picked, highlight) = diagram(ui, job, layout, h, selected);
         let bar = ui
             .allocate_response(
                 vec2(ui.available_width(), 9.),
@@ -145,7 +154,7 @@ impl Workbench {
             .ctx()
             .data(|d| d.get_temp::<bool>(id))
             .unwrap_or_default();
-        if view.on_hover_cursor(egui::CursorIcon::ZoomIn).clicked() {
+        if view.double_clicked() {
             expanded = true;
         }
         ui.horizontal_wrapped(|ui| {
@@ -168,6 +177,30 @@ impl Workbench {
                 self.step = None;
             }
         });
+        if let Some(part) = selected {
+            let mut copies = layout.placements.iter().filter(|p| p.part == part);
+            if let Some(first) = copies.next() {
+                let p = copies
+                    .find(|p| Some(p.copy) == self.selected_copy)
+                    .unwrap_or(first);
+                let row = &job.parts[part];
+                ui.label(format!(
+                    "#{} · Copy {} · {} × {} {unit} · X {}{} · {}°",
+                    part + 1,
+                    p.copy,
+                    job.dim(row.length),
+                    job.dim(row.width),
+                    job.dim(p.rect.x),
+                    if linear {
+                        String::new()
+                    } else {
+                        format!("  Y {}", job.dim(p.rect.y))
+                    },
+                    if p.rotated { 90 } else { 0 }
+                ))
+                .on_hover_text(&row.label);
+            }
+        }
         let width = (ui.available_width() - 16.).min(800.);
         if !self.offcuts {
             let trim = job.dim(job.settings.trim);
@@ -274,17 +307,53 @@ impl Workbench {
                         job.dim(stock.width)
                     ));
                 });
-                let (view, highlight) =
+                let (view, hit, highlight) =
                     diagram(ui, job, layout, (size.y - 102.).max(80.), selected);
                 highlight(self.step);
-                if view.on_hover_cursor(egui::CursorIcon::ZoomOut).clicked() {
+                if hit.is_some() || view.double_clicked() {
+                    picked = hit;
                     ui.close();
                 }
             });
             expanded = !modal.should_close();
         }
+        if let Some((part, copy)) = picked.filter(|_| !expanded) {
+            self.reveal_part(job, part, copy);
+            ui.data_mut(|d| {
+                d.insert_temp(
+                    egui::Id::unique("compact-workspace").with("cut-inputs"),
+                    0usize,
+                )
+            });
+            ui.ctx().request_repaint();
+        }
         ui.ctx().data_mut(|d| d.insert_temp(id, expanded));
     }
+}
+
+#[test]
+fn picking_a_copy_reveals_the_matching_part_and_follows_other_sheets() {
+    let mut editor = Workbench::sheet_preview();
+    editor.refresh(&SAMPLE);
+    let (part, copy) = {
+        let plan = &editor.plans[editor.chosen];
+        let placement = &plan.layouts[1].placements[0];
+        (placement.part, placement.copy)
+    };
+    editor.reveal_part(&SAMPLE.job, part, copy);
+    assert_eq!(editor.section, 0);
+    assert!(editor.reveal && !editor.sheet_editor);
+    assert_eq!(
+        editor.selected_id.as_ref(),
+        Some(&SAMPLE.job.parts[part].id)
+    );
+    assert_eq!(editor.selected_copy, Some(copy));
+    editor.selected = editor.plans[editor.chosen].layouts[0].placements[0].part;
+    editor.step = Some(0);
+    editor.follow_part();
+    assert_eq!(editor.page, 0);
+    assert_eq!(editor.step, None);
+    assert_eq!(editor.selected_copy, None);
 }
 
 fn cut_row(
@@ -366,16 +435,23 @@ fn cut_row(
     }
 }
 
+type Diagram<F> = (egui::Response, Option<(usize, usize)>, F);
+
 fn diagram<'a>(
     ui: &mut Ui,
     job: &Job,
     l: &'a Layout,
     height: f32,
     selected: Option<usize>,
-) -> (egui::Response, impl FnOnce(Option<usize>) + 'a) {
+) -> Diagram<impl FnOnce(Option<usize>) + 'a> {
     let (response, painter) =
         ui.allocate_painter(vec2(ui.available_width(), height), egui::Sense::click());
-    let bounds = response.rect.shrink(3.);
+    let mut bounds = response.rect.shrink(3.);
+    // Keep the hidden-marker count out of the selected cut's drawing area.
+    bounds.min.y += if height > 90. { 20. } else { 0. };
+    bounds.min.x += if job.linear() { 10. } else { 56. };
+    bounds.max.x -= 24.;
+    bounds.max.y -= 20.;
     let s = &job.stock[l.stock];
     let linear = job.linear();
     let w = s.length;
@@ -404,6 +480,36 @@ fn diagram<'a>(
     };
     let ink = ui.visuals().text_color();
     let mut occupied = Vec::new();
+    let mut picked = None;
+    for vertical in [false, true] {
+        if vertical && linear {
+            continue;
+        }
+        let (length, pixels) = if vertical {
+            (h, board.height())
+        } else {
+            (w, board.width())
+        };
+        let count = (pixels / if vertical { 36. } else { 90. })
+            .floor()
+            .clamp(1., 12.) as usize;
+        for i in 0..=count {
+            let n = length * i as f64 / count as f64;
+            let (start, delta, align) = if vertical {
+                (point(0., n), vec2(-4., 0.), Align2::RIGHT_CENTER)
+            } else {
+                (point(n, 0.), vec2(0., 4.), Align2::CENTER_TOP)
+            };
+            painter.line_segment([start, start + delta], Stroke::new(1., ink));
+            painter.text(
+                start + delta * 1.5,
+                align,
+                job.dim(n),
+                FontId::proportional(11.),
+                ink,
+            );
+        }
+    }
     for (i, r) in l.free.iter().enumerate() {
         let b = rect(*r);
         painter.rect_filled(b, 0., free);
@@ -513,6 +619,10 @@ fn diagram<'a>(
             painter.galley(b.center() - text.size() * 0.5, text, fg);
         }
         if hover {
+            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+            if response.clicked() {
+                picked = Some((p.part, p.copy));
+            }
             response.clone().on_hover_text(format!(
                 "{} · copy {}\n{} {}{rotation}\nX {}   Y {}",
                 part.label,
@@ -524,7 +634,9 @@ fn diagram<'a>(
             ));
         }
     }
-    (response, move |step: Option<usize>| {
+    let caption = response.rect.right_top();
+    (response, picked, move |step: Option<usize>| {
+        let mut shown = 0;
         // Reserve the active marker first, then place quieter numbers only in
         // free space along each cut. Dense layouts still expose every cut on hover.
         let cuts = step
@@ -565,6 +677,7 @@ fn diagram<'a>(
             }) else {
                 continue;
             };
+            shown += 1;
             occupied.push(egui::Rect::from_center_size(marker, vec2(2., 2.) * radius));
             painter.circle_filled(
                 marker,
@@ -587,6 +700,20 @@ fn diagram<'a>(
                 FontId::proportional(if active { 14. } else { 12. }),
                 Color32::WHITE,
             );
+        }
+        if shown < l.cuts.len() {
+            let text = format!(
+                "{} cut numbers hidden · Select a cut below",
+                l.cuts.len() - shown
+            );
+            let galley = painter.layout_no_wrap(text, FontId::proportional(12.), Color32::WHITE);
+            let pos = caption - vec2(galley.size().x + 6., -3.);
+            painter.rect_filled(
+                egui::Rect::from_min_size(pos, galley.size()).expand(3.),
+                3.,
+                Color32::from_rgb(42, 55, 60),
+            );
+            painter.galley(pos, galley, Color32::WHITE);
         }
     })
 }
