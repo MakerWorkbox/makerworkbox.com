@@ -87,11 +87,12 @@ export async function pack(
   const flush = new Map();
   let tower = false;
   let machine = customBed(width, depth, printer);
-  const slot = (type, color, support = '0', preset = 'Generic ' + type) => {
+  const slot = (type, color, support = '0', preset = 'Generic ' + type, used) => {
     let n = materials.findIndex(
-      (m) => m.type === type && m.color === color && m.preset === preset && m.support === support,
+      (m, i) => !used?.has(i) && m.type === type && m.color === color && m.preset === preset && m.support === support,
     );
     if (n === -1) n = materials.push({ type, color, support, preset }) - 1;
+    used?.add(n);
     return n;
   };
   for (const [index, job] of jobs.entries()) {
@@ -169,12 +170,15 @@ export async function pack(
         throw Error('Baseplates use different layer heights. Queue them separately.');
       stackLayer = h;
     }
+    // Reuse slots across jobs, but keep distinct assignments within each source model.
+    const used = new Set();
     const slots = Array.from(objects.matchAll(/<base name="([^"]+)" displaycolor="([^"]+)"/g), (m, i) =>
       slot(
         profile.filament_type?.[i] ?? m[1],
         m[2].slice(0, 7),
         profile.filament_is_support?.[i],
         profile.filament_settings_id?.[i],
+        used,
       ),
     );
     if (profile.enable_prime_tower === '1') tower = true;

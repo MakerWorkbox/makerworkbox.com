@@ -283,3 +283,28 @@ test('queue settings survive reloads, stale tabs and a failed workbox restore', 
   await panel(page, 'queue');
   await expect(page.locator('#jobs input')).toHaveValue('5');
 });
+
+test('white label markings retain their own slot across repeated plates', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const { project } = await import('/labels/engine/project.js');
+    const { pack } = await import('/pack.js');
+    const { unzipSync, strFromU8 } = await import('/bins/lib/fflate.js');
+    const items = new Map([[1, {
+      label: { name: 'White markings', text_color: '#ffffff' },
+      meshes: ['<mesh/>', '<mesh/>'],
+    }]]);
+    const bytes = project(items, { ams: true, placements: [{ label_id: 1, x: 5, y: 5 }] });
+    const job = { kind: 'labels', width: 256, depth: 256, qty: 1, blob: new Blob([bytes]) };
+    const { blob, slots } = await pack({ jobs: [job, job], width: 256, depth: 256, layer: 0.2 });
+    const files = unzipSync(new Uint8Array(await blob.arrayBuffer()));
+    const xml = strFromU8(files['3D/3dmodel.model']);
+    const config = strFromU8(files['Metadata/model_settings.config']);
+    return {
+      slots,
+      indices: [...xml.matchAll(/pindex="([0-9]+)"/g)].map(m => Number(m[1])),
+      extruders: [...config.matchAll(/key="extruder" value="([0-9]+)"/g)].map(m => Number(m[1])),
+    };
+  });
+  expect(result).toEqual({ slots: 2, indices: [0, 1, 0, 1], extruders: [1, 1, 2, 1, 1, 2] });
+});
