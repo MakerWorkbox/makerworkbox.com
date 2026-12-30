@@ -88,6 +88,10 @@ export async function parts(url, library, start, settings) {
   return { files: { [library]: source.slice(0, at + 1) }, library, settings, call: source.slice(at) };
 }
 
+export function hfParts(settings) {
+  return parts('/bins/storehouse.scad', 'storehouse.scad', '// HF bin construction', settings);
+}
+
 export function render(engine, source, settings, define = parameters) {
   const defs = Object.entries(define(settings)).flatMap(([name, value]) => [
     '-D',

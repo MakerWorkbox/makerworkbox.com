@@ -108,6 +108,7 @@ module scoop_sections(r,col,row) {
 }
 solidBody=false;
 // Subtract only empty space so no divider shares coplanar outer faces.
+// HF bin construction
 if(!solidBody) difference() {
     outer();
     difference() {

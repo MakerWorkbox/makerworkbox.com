@@ -133,3 +133,31 @@ test('custom socket widths and corrected divider counts survive a round trip', a
     )
     .toEqual([2, 1]);
 });
+
+test('legacy HF wall changes keep the original floor through reload and SCAD handoff', async ({ page }) => {
+  await page.goto('/?editor=classic');
+  await page.evaluate(() => localStorage.setItem('makerworkbox.layout.v1', JSON.stringify({
+    profile: 'short', width: 10, depth: 4, height: 4,
+    bins: [{ x: 0, y: 0, w: 2, d: 1, text: '', custom: { wall: 1.6 } }],
+  })));
+  await page.reload();
+  await page.goto('/?editor=classic#planner');
+  await page.selectOption('#hf-wall', '0.8');
+  await page.locator('.tile').first().click();
+  await page.click('#edit');
+  const app = page.frameLocator('iframe[title=Storehouse]');
+  await expect(app.locator('[name=floorThickness]')).toHaveValue('1.6');
+  await app.locator('[data-wall="0.8"]').click();
+  await app.getByText('Return to layout').click();
+  await expect(page.locator('#edit')).toBeVisible();
+  await page.reload();
+  await page.locator('.tile').first().click();
+  await page.click('#edit');
+  await expect(app.locator('[name=wall]')).toHaveValue('0.8');
+  await expect(app.locator('[name=floorThickness]')).toHaveValue('1.6');
+  await app.getByText('Return to layout').click();
+  await page.click('#plan-scad');
+  const editor = page.frameLocator('iframe[title="SCAD editor"]');
+  await expect(editor.locator('.cm-content')).toContainText('floorThickness', { timeout: 20000 });
+  await expect(editor.locator('.readout output')).toHaveCount(3, { timeout: 20000 });
+});

@@ -1,6 +1,6 @@
 import { profiles, storehouse } from './bins/storehouse.js';
 import { colorDefaults, colors, colorFields, showColors } from './bins/colors.js';
-import { parameters, parts } from './bins/model.js';
+import { hfParts, parameters, parts } from './bins/model.js';
 import { enqueue } from './queue.js';
 
 import { assemblyMap } from './planner/assembly.js';
@@ -104,16 +104,27 @@ export function validatePlan(p) {
     throw Error('Check the grid size and make sure all bins fit without overlapping.');
   return p;
 }
+// Older layouts stored a single thickness. Resolve it once, before any wall edits.
+function editablePlan(p) {
+  if (p.profile !== 'gf' && p.options?.hfWall === undefined) {
+    for (const { custom } of p.bins) {
+      if (custom?.wall >= 1) custom.floorThickness ??= custom.wall;
+    }
+    p.options = { ...(p.options ?? defaults), hfWall: 1.2 };
+  }
+  return p;
+}
 export const snapshot = () => structuredClone(plan);
 export function loadLayout(p, keepHistory = false) {
   validatePlan(p);
-  localStorage.setItem(key, JSON.stringify(p));
+  const next = editablePlan(structuredClone(p));
+  localStorage.setItem(key, JSON.stringify(next));
   if (!keepHistory) journal.reset();
-  plan = structuredClone(p);
+  plan = next;
   selected = -1;
 }
 try {
-  plan = validatePlan(JSON.parse(localStorage.getItem(key)));
+  plan = editablePlan(validatePlan(JSON.parse(localStorage.getItem(key))));
 } catch {}
 function settings(b) {
   const { profile, height, options: o = defaults } = plan;
@@ -155,9 +166,8 @@ function settings(b) {
       }
     : {
         ...profiles[profile],
-        // Layouts saved before the wall selector used 1.2 mm for both.
         wall: o.hfWall ?? 1.2,
-        floorThickness: b.custom?.wall >= 1 && o.hfWall === undefined ? b.custom.wall : 1.2,
+        floorThickness: 1.2,
         reinforcement: 0.8,
         slope: 45,
         scoop: o.scoop,
@@ -694,7 +704,7 @@ export function layout({ body, close, note, open }) {
             'set_environment(',
             parameters(s),
           )
-        : await parts('/bins/storehouse.scad', 'storehouse.scad', 'difference() {', storehouse(s));
+        : await hfParts(storehouse(s));
       if (!button.isConnected || bin !== current()) return;
       if (s.tool) src.call = toolSource(src.call);
       const name =
