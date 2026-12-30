@@ -235,7 +235,7 @@ impl Desktop {
         if q.requested != Some(key) {
             q.generation += 1;
             q.mesh = None;
-            q.metrics=None;
+            q.metrics = None;
             if q.requested.is_some_and(|(_, page)| page != q.page) {
                 q.view.fit();
             }

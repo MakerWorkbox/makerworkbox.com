@@ -928,7 +928,7 @@ fn changing_hf_walls_keeps_the_floor() {
     b.hf.as_mut().unwrap().wall = 1.6;
     let mut h = Harness::builder()
         .with_size(egui::vec2(300., 760.))
-        .build_ui_state(|ui, b| hf_details(ui, b), b);
+        .build_ui_state(hf_details, b);
     h.get_by_label("Case fit and walls").click();
     h.run();
     h.get_by_label("Walls and dividers (mm)").click();
