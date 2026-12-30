@@ -205,10 +205,10 @@ td input[aria-label$="length"],td input[aria-label$="width"],td input[aria-label
 }
 
 @media screen and (max-width:620px){
-  .main-content:has(.row-editor){display:flex;flex-direction:column}
+  .cut-inputs:has(.row-editor){display:flex;flex-direction:column}
   .main-content:has(.row-editor) .content-toolbar{display:contents}
   .main-content:has(.row-editor) .tabs{margin:4px 0 10px}
-  .main-content:has(.row-editor) :is(.material-colors,.plan-summary,.toolbar-actions){order:1}
+  .cut-inputs:has(.row-editor) :is(.material-colors,.content-toolbar>.text-button){order:1}
 }
 
 .sheet-options summary{padding:8px 16px;color:var(--green);cursor:pointer;font-size:13px}
