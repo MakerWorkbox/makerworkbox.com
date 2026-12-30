@@ -131,7 +131,7 @@ Use the [case insert](apps/generators/src/cases/pocket.js) and its [worker](apps
 
 The generators, label planner and cut optimizer have separate npm lockfiles. The root build assembles the suite in `dist/`. The suite uses the Cloudflare CLI with Wrangler as its build adapter. Neither Python nor desktop OpenSCAD is required for this build.
 
-See [Cloudflare deployment and temporary slicer transfers](docs/plans/cloudflare.md) and [the SCAD editor](docs/plans/cad-editor.md).
+See the [SCAD editor guide](apps/cad/README.md) and [Worker configuration](cloudflare.config.ts).
 
 ## Licenses and source
 

@@ -15,7 +15,7 @@ removal access to the host designer.
 
 ## Mechanical evidence
 
-The [Customizer plan](../../docs/plans/scad-customizer.md) specifies a nominal
+The prototype uses a nominal
 36 × 11 mm envelope. The remaining reference measurements come from standalone
 binary STL exports in a local desktop build. Their original generator revisions
 are unknown. No reference mesh, model source, or third-party geometry code is

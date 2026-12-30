@@ -16,7 +16,7 @@ def main():
     parser.add_argument("--scad", help="Separate writable SCAD worktree to compare")
     args = parser.parse_args()
     root = Path(git(args.root, "rev-parse", "--show-toplevel"))
-    if not (root / "desktop/src/main.rs").is_file() or not (root / "docs/plans/makerworkbox-desktop-prd.md").is_file():
+    if not (root / "desktop/src/main.rs").is_file() or not (root / "desktop/Cargo.toml").is_file():
         sys.exit("Select the Maker Workbox suite checkout containing the desktop migration.")
     sub = "apps/cad/source"
     path = root / sub

@@ -5,7 +5,7 @@ description: Verify Maker Workbox Desktop against its web and standalone SCAD re
 
 # Verify Maker Workbox Desktop
 
-Start with the changed action or release requirement. Read `docs/plans/makerworkbox-desktop-prd.md`, `makerworkbox-desktop-implementation.md`, and, for SCAD, `scad-control-parity.md` in that directory. Keep the original acceptance criteria even when the preview implements only part of a workflow.
+Start with the changed action or release requirement. Compare the desktop guide and the pinned SCAD source with the web suite. Keep the original acceptance criteria even when the preview implements only part of a workflow.
 
 ## Capture a real fixture
 

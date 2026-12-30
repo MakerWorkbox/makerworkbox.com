@@ -5,7 +5,7 @@ description: Implement or debug Maker Workbox Desktop features in the Rust suite
 
 # Develop Maker Workbox Desktop
 
-Use the suite checkout that contains `desktop/Cargo.toml` and `docs/plans/makerworkbox-desktop-prd.md`. From the suite root, run the following read-only check with Python 3.11 or later. For a personal installation, resolve the script relative to this skill's directory.
+Use the suite checkout that contains `desktop/Cargo.toml` and `desktop/src/main.rs`. From the suite root, run the following read-only check with Python 3.11 or later. For a personal installation, resolve the script relative to this skill's directory.
 
 ```powershell
 python .agents/skills/makerworkbox-develop/scripts/checkout.py .
@@ -15,7 +15,7 @@ Pass `--scad <path>` to compare an independent SCAD source checkout. Check the r
 
 ## Choose the owner
 
-Read the relevant requirement in `docs/plans/makerworkbox-desktop-prd.md` and the corresponding stage in `docs/plans/makerworkbox-desktop-implementation.md`. Verify current behavior in source. Plans describe the target.
+Check the relevant behavior in the desktop guide and verify it in source. Keep plans and research local.
 
 | Change | Start here |
 | --- | --- |
@@ -26,7 +26,7 @@ Read the relevant requirement in `docs/plans/makerworkbox-desktop-prd.md` and th
 | Reusable controls, theme, camera, GPU | SCAD `crates/workbox-ui`, `workbox-viewport`, `workbox-viewport-gpu` |
 | Compass, inspection, editor, commands | SCAD `crates/workbox-cad-ui`, `workbox-scad-ui` |
 
-Resolve sibling filenames in the same directory. Compare the live product's equivalent action with `apps/dashboard`, `apps/generators/src`, `apps/labels/app`, or `apps/cut-optimizer`. For SCAD, use `docs/plans/scad-control-parity.md` and the pinned `app/src/ui` and `app/src/commands.ts`. Include standalone desktop host actions and embedded web actions. Record missing controls before changing their arrangement.
+Resolve sibling filenames in the same directory. Compare the live product's equivalent action with `apps/dashboard`, `apps/generators/src`, `apps/labels/app`, or `apps/cut-optimizer`. For SCAD, use the pinned `app/src/ui` and `app/src/commands.ts`. Include standalone desktop host actions and embedded web actions. Record missing controls before changing their arrangement.
 
 ## Implement the change
 

@@ -1,0 +1,9 @@
+#!/usr/bin/env node
+import { execFileSync } from 'node:child_process';
+
+// Check the index so a forced add cannot silently publish local documents.
+const ignored = execFileSync('git', ['ls-files', '--cached', '--ignored', '--exclude-from=.gitignore', '-z']);
+if (ignored.length) {
+  console.error('Remove ignored files from the index with git restore --staged before committing.');
+  process.exit(1);
+}

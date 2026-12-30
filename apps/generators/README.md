@@ -103,7 +103,7 @@ npm run test:browser
 npm run check
 ```
 
-The root build combines the generators, [Label Planner](../labels/README.md), [Cut Optimizer](../cut-optimizer/README.md) and dashboard. GridClick and Label Planner load shared files from `/bins/lib/`. Keep these paths together behind the [Worker](../../docs/plans/cloudflare.md).
+The root build combines the generators, [Label Planner](../labels/README.md), [Cut Optimizer](../cut-optimizer/README.md) and dashboard. GridClick and Label Planner load shared files from `/bins/lib/`. Keep these paths together behind the [Worker](../../cloudflare.config.ts).
 
 ## GridClick source and comparisons
 
