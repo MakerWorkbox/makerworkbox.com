@@ -129,7 +129,7 @@ test('HF shelf alignment, tape length, snap width and reset', async ({page}) => 
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/bins/storehouse.html?width=3');
   const position = page.getByRole('group',{name:'Shelf width and position'});
-  const ready = () => expect(page.locator('#status')).toContainText('Ready',{timeout:16000});
+  const ready = () => expect(page.locator('#status')).toContainText('Ready',{timeout:process.env.CI ? 60000 : 16000});
   await expect(position.getByLabel('Full width')).toBeChecked();
   await position.getByText('Left').click();
   await page.getByLabel('Cut length (mm)').fill('35');

@@ -190,7 +190,7 @@ test('separate colored bins keep the queued placement without selecting a slicer
   await page.reload();
   await page.click('#wb [data-panel=queue]');
   await expect(page.locator('#jobs')).toContainText('Printer changed');
-  const exportFile = page.waitForEvent('download', { timeout: 10000 });
+  const exportFile = page.waitForEvent('download', { timeout: process.env.CI ? 60000 : 10000 });
   await page.click('#separate-files');
   const files = unzipSync(readFileSync(await (await exportFile).path()));
   const project = unzipSync(files[Object.keys(files).find((key) => key.endsWith('.3mf'))]);

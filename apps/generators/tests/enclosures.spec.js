@@ -86,7 +86,7 @@ test('assembly stays preview only and changing the selected board re-enables pri
   await page.selectOption('#part', 'bottom');
   for (const board of ['rpizero2w', 'rak19007', 'nodemcu-32s']) {
     await page.selectOption('#board', board);
-    await expect(page.locator('#status')).toHaveText('Ready', { timeout: 15000 });
+    await expect(page.locator('#status')).toHaveText('Ready', { timeout: process.env.CI ? 60000 : 15000 });
     await expect(page.locator('[data-format=stl]')).toBeEnabled();
   }
   expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(390);

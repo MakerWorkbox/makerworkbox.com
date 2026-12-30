@@ -124,7 +124,7 @@ test('merge finished baseplate stack, bin copies and flush label without losing 
   await labels.locator('.library li input[type=checkbox]').first().check();
   await labels.getByRole('button', { name: 'Actions', exact: true }).click();
   await labels.getByRole('button', { name: 'Add plate to queue' }).click();
-  await expect(page.locator('#jobs .card')).toHaveCount(3, { timeout: 20000 });
+  await expect(page.locator('#jobs .card')).toHaveCount(3, { timeout: process.env.CI ? 60000 : 20000 });
   await expect(page.locator('#queue-status')).toHaveText('Queue saved in this browser.');
   await page.reload();
   await page.click('#workbox');

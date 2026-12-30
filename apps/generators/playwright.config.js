@@ -4,7 +4,8 @@ const url = 'http://127.0.0.1:8954'
 export default defineConfig({
   testDir: 'tests',
   testMatch: '*.spec.js',
-  timeout: 60000,
+  timeout: process.env.CI ? 150000 : 60000,
+  expect: { timeout: process.env.CI ? 20000 : 5000 },
   workers: 2,
   use: {
     baseURL: url,

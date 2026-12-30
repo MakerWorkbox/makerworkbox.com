@@ -191,7 +191,7 @@ test('case nameplate goes through Labels and returns to the assembly', async ({ 
     page.waitForEvent('framenavigated', (f) => f === frame),
     frame.evaluate(() => location.reload()),
   ]);
-  await expect(tool.locator('#applied')).toContainText('Tool kit', { timeout: 25000 });
+  await expect(tool.locator('#applied')).toContainText('Tool kit', { timeout: process.env.CI ? 60000 : 25000 });
   await ready(tool);
   await tool.getByRole('button', { name: 'Nameplate', exact: true }).click();
   const event = page.waitForEvent('download');

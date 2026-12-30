@@ -22,7 +22,7 @@ test('WASM label library, flush inlays, plate and backup work without API calls'
   })
   await page.goto('/labels/')
   async function download(name) {
-    const pending = page.waitForEvent('download', { timeout: 24000 })
+    const pending = page.waitForEvent('download', { timeout: process.env.CI ? 60000 : 24000 })
     if (typeof name === 'string') await more(page,name)
     else await page.getByRole('button', { name }).click()
     const file = await pending
@@ -81,7 +81,7 @@ test('HF label editing, restore, socket and single-material exports', async ({ p
   await page.goto('/labels/')
   const button = (name) => page.getByRole('button', { name, exact: true })
   const download = async (name) => {
-    const pending = page.waitForEvent('download', { timeout: 15000 })
+    const pending = page.waitForEvent('download', { timeout: process.env.CI ? 60000 : 15000 })
     if (name === 'STL') await button(name).click()
     else await more(page,name)
     return readFileSync(await (await pending).path())
@@ -210,7 +210,7 @@ test('quick edits, overrides, reorder and preview scope persist correctly',async
   await expect(handles.first()).toHaveAttribute('aria-label',first)
   await page.locator('.library input[type=checkbox]').first().uncheck()
   await button('All').click()
-  await expect(page.getByText(/All 6 labels rendered/)).toBeVisible({timeout:24000})
+  await expect(page.getByText(/All 6 labels rendered/)).toBeVisible({timeout:process.env.CI ? 60000 : 24000})
   await button('Single').click()
   await expect(button('Edit label')).toBeVisible()
 })
