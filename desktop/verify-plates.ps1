@@ -9,7 +9,8 @@ function Read-PlateMetadata($Element, $Name) {
     ($Element.metadata | Where-Object key -eq $Name).value
 }
 $source = Join-Path $Folder 'plates.3mf'
-foreach ($path in @($source) + $RoundTrip) {
+$page = Join-Path $Folder 'page.3mf'
+foreach ($path in @($source, $page) + $RoundTrip) {
     $archive = [IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $path))
     try {
         [xml]$model = Read-ArchiveText $archive '3D/3dmodel.model'
@@ -19,14 +20,15 @@ foreach ($path in @($source) + $RoundTrip) {
     if (($profile.printable_area -join ',') -ne '0x0,256x0,256x256,0x256' -or [double]$profile.layer_height -ne 0.2) {
         throw "Incorrect printer settings in $path"
     }
-    $plates = $config.config.plate
-    if ($plates.Count -ne 2 -or $model.model.build.item.Count -ne 8) { throw "Incorrect batch size in $path" }
+    $plates = @($config.config.plate)
+    $plateCount, $itemCount = if ($path -eq $page) { 1, 5 } else { 2, 8 }
+    if ($plates.Count -ne $plateCount -or $model.model.build.item.Count -ne $itemCount) { throw "Incorrect batch size in $path" }
     $seen = @{}
     $expected = @(
         @(46.75,67.75,0), @(134.25,67.75,0), @(67.75,176.25,1), @(200.75,46.75,1), @(176.25,155.25,0),
         @(353.95,67.75,0), @(441.45,67.75,0), @(507.95,46.75,1)
     )
-    foreach ($n in 0,1) {
+    for ($n = 0; $n -lt $plateCount; $n++) {
         $plate = $plates[$n]
         if ((Read-PlateMetadata $plate plater_name) -ne "Plate $($n+1)" -or $plate.model_instance.Count -ne @(5,3)[$n]) {
             throw "Incorrect plate assignments in $path"
@@ -43,7 +45,7 @@ foreach ($path in @($source) + $RoundTrip) {
             if ($first) {
                 $dx = $t[9] - $x
                 $dy = $t[10] - $y
-                if ($path -eq $source -and ([math]::Abs($dx)+[math]::Abs($dy)) -gt 0.001) { throw 'Unexpected plate origin' }
+                if ($path -in @($source, $page) -and ([math]::Abs($dx)+[math]::Abs($dy)) -gt 0.001) { throw 'Unexpected plate origin' }
                 $first = $false
             }
             if ([math]::Abs($t[9]-$x-$dx) -gt 0.001 -or [math]::Abs($t[10]-$y-$dy) -gt 0.001 -or

@@ -112,6 +112,10 @@ impl Desktop {
                 .ok_or("Wait for the updated queue.")?
                 .export_page(self.history.project(), self.batch.page, path);
         }
+        self.export_preview(path, format)
+    }
+
+    fn export_preview(&self, path: &std::path::Path, format: Format) -> Result<(), String> {
         let solid = if self.tab == Tab::Queue {
             &self.batch.mesh
         } else if self.tab == Tab::Baseplates {
@@ -888,6 +892,8 @@ impl Desktop {
                     .unwrap()
                     .export(self.history.project(), &path.join("plates.3mf"), None)
                     .unwrap();
+                self.export(&path.join("page.3mf"), Format::ThreeMf)
+                    .unwrap();
                 queue::export::parts(self.history.project(), &path.join("parts.zip"), None)
                     .unwrap();
             }
@@ -902,7 +908,8 @@ impl Desktop {
                 self.tab,
                 Tab::Scad | Tab::Gallery | Tab::Home | Tab::Document | Tab::Sbc
             ) {
-                self.export(&path.join("bin.3mf"), Format::ThreeMf).unwrap();
+                self.export_preview(&path.join("bin.3mf"), Format::ThreeMf)
+                    .unwrap();
                 project::save(&path.join("bin.mwb"), self.history.project()).unwrap();
             }
             if self.tab == Tab::Labels {
@@ -1374,6 +1381,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     history.queue_bin()?;
                 } else {
                     history.load(project::Project {
+                        // Keep the two-plate smoke fixture independent of the default printer.
+                        printer: Some(
+                            printer::MODELS
+                                .iter()
+                                .find(|p| p.name == "Elegoo Centauri Carbon")
+                                .expect("256 mm single-material fixture printer")
+                                .clone(),
+                        ),
                         jobs: vec![
                             queue::Job::Bin {
                                 bin: bin::Bin::default(),
