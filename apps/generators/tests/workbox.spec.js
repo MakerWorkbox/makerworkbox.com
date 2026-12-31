@@ -18,7 +18,7 @@ async function project(page) {
   return { xml, config, settings: files['Metadata/project_settings.config'] && JSON.parse(strFromU8(files['Metadata/project_settings.config'])) };
 }
 test('layout rejects overlaps, restores named designs, backs up and builds plates', async ({ page }) => {
-  await page.goto('/#labels');
+  await page.goto('/workspace.html#labels');
   await expect(page.frameLocator('iframe[title=Labels]').locator('.library li')).toHaveCount(6);
   await chooseWorkspace(page, 'kerfpath');
   await expect(
@@ -78,7 +78,7 @@ test('layout rejects overlaps, restores named designs, backs up and builds plate
 });
 test('phone case layout persists and hands off matching labels', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto('/');
+  await page.goto('/workspace.html');
   await page.click('#landing [data-system="gf"]');
   await page.selectOption('#system', 'high');
   await page.click('#add');
@@ -101,7 +101,7 @@ test('phone case layout persists and hands off matching labels', async ({ page }
 test('merge finished baseplate stack, bin copies and flush label without losing materials', async ({
   page,
 }) => {
-  await page.goto('/#storehouse');
+  await page.goto('/workspace.html#storehouse');
   const bin = page.frameLocator('iframe[title=Storehouse]');
   await bin.getByText('+ Queue', { exact: true }).click();
   await page.locator('#jobs input').fill('2');
@@ -180,7 +180,7 @@ test('merge finished baseplate stack, bin copies and flush label without losing 
 });
 
 test('save unsliced edits, restore links in place, and reject stale writes', async ({ page }) => {
-  await page.goto('/#gridclick');
+  await page.goto('/workspace.html#gridclick');
   const base = page.frameLocator('iframe[title=Baseplates]');
   await expect(base.locator('#settings:not([inert])')).toBeVisible();
   await expect(base.locator('[name=plate_size_0]')).toHaveValue('575.5');
@@ -205,7 +205,7 @@ test('save unsliced edits, restore links in place, and reject stale writes', asy
   await expect(base.locator('[name=plate_size_0]')).toHaveValue('125');
 });
 test('drag a bin, rotate it to fit a narrow print bed and reject damaged backups', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/workspace.html');
   await page.click('#landing [data-system="gf"]');
   await page.click('#add');
   await page.locator('.tile').dragTo(page.getByLabel('Add at column 3 row 2', { exact: true }));
@@ -239,7 +239,7 @@ test('queue settings survive reloads, stale tabs and a failed workbox restore', 
   page,
   context,
 }) => {
-  await page.goto('/');
+  await page.goto('/workspace.html');
   await page.click('#landing [data-system="gf"]');
   await page.click('#add');
   await page.click('#batch');
@@ -247,7 +247,7 @@ test('queue settings survive reloads, stale tabs and a failed workbox restore', 
   await page.fill('#jobs input', '4');
   await expect(page.locator('#queue-status')).toContainText('Queue saved');
   const stale = await context.newPage();
-  await stale.goto('/');
+  await stale.goto('/workspace.html');
   await stale.click('main [data-panel=queue]');
   await expect(stale.locator('#bedW')).toHaveValue('191');
   await page.fill('#jobs input', '5');
@@ -285,7 +285,7 @@ test('queue settings survive reloads, stale tabs and a failed workbox restore', 
 });
 
 test('white label markings retain their own slot across repeated plates', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/workspace.html');
   const result = await page.evaluate(async () => {
     const { project } = await import('/labels/engine/project.js');
     const { pack } = await import('/pack.js');

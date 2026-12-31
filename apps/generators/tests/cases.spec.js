@@ -86,7 +86,7 @@ test.describe('Touch case editor', () => {
 });
 test('phone clear lid and printer queue', async ({ page }, info) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto('/#cases');
+  await page.goto('/workspace.html#cases');
   const app = page.frameLocator('iframe[title=Cases]');
   await app.locator('[name=text]').fill('HiddenText');
   await app.locator('[name=label]').uncheck();
@@ -167,7 +167,7 @@ test('side clips, handle and case label can be previewed individually', async ({
 });
 
 test('case nameplate goes through Labels and returns to the assembly', async ({ page }, info) => {
-  await page.goto('/#cases');
+  await page.goto('/workspace.html#cases');
   const tool = page.frameLocator('iframe[title=Cases]');
   await ready(tool);
   await tool.locator('#design-label').click();

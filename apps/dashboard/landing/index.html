@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Maker Workbox · SCAD, drawer layouts and cut lists</title>
+<meta name="description" content="Edit SCAD models, plan Gridfinity and Storehouse bins, or make cut lists for sheets and boards.">
+<script src="/landing/routes.js"></script>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/landing/page.css">
+<link rel="stylesheet" href="/landing/home.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="/"><img alt="" src="/mark.svg" width="34" height="34">Maker Workbox</a>
+  <nav aria-label="Resources">
+    <a href="/workspace.html#projects">Saved projects</a>
+    <a href="https://github.com/sponsors/EEParker">Sponsor</a>
+  </nav>
+</header>
+<main>
+<h1>What are you making?</h1>
+<div id="landing">
+  <section class="editor feature" aria-labelledby="editor-title">
+    <div class="copy">
+      <h2 id="editor-title">SCAD editor</h2>
+      <p>Open a .scad file or start from an example. Edit the code, adjust dimensions and measure the model in 3D. Export an STL or 3MF for your slicer.</p>
+      <div class="actions">
+        <a class="primary" href="https://scad.makerworkbox.com/">Open in browser</a>
+        <a class="desktop" href="https://github.com/MakerWorkbox/makerworkbox-scad/releases/tag/workbox-v0.2.0">Download desktop ↗</a>
+      </div>
+      <small>The browser app requires WebGPU. Linux and macOS downloads are experimental.</small>
+    </div>
+    <div class="picture"><img src="/landing/workbox.png" alt="Box dimensions in SCAD code alongside a 3D preview of the open box." width="1480" height="870"></div>
+  </section>
+  <div class="systems">
+    <section class="system gf" aria-labelledby="gridfinity-title">
+      <div class="art"><img src="/landing/drawer.webp" alt="" width="640" height="442"></div>
+      <div class="heading"><h2 id="gridfinity-title">Gridfinity</h2><p>For drawers on a 42 mm grid.</p></div>
+      <ul>
+        <li><a href="https://scad.makerworkbox.com/#planner-gf" data-system="gf"><strong>Plan a drawer</strong><small>Draw, resize and arrange bins on the grid.</small></a></li>
+        <li><a href="https://scad.makerworkbox.com/#bins"><strong>Make a bin</strong><small>Set the size, dividers and label sockets.</small></a></li>
+        <li><a href="https://scad.makerworkbox.com/#gridclick"><strong>Make a baseplate</strong><small>Split a drawer base into pieces that fit your printer.</small></a></li>
+        <li><a href="https://scad.makerworkbox.com/#labels"><strong>Make labels</strong><small>Add text and hardware symbols to snap labels.</small></a></li>
+      </ul>
+    </section>
+    <section class="system hf" aria-labelledby="hf-title">
+      <div class="art"><img src="/landing/organizer.webp" alt="" width="900" height="667"></div>
+      <div class="heading"><h2 id="hf-title">HF organizers</h2><p>Harbor Freight Storehouse small (64811), medium (93928) and large (93927).</p></div>
+      <ul>
+        <li><a href="https://scad.makerworkbox.com/#planner-hf" data-system="hf"><strong>Plan an organizer</strong><small>Select a case and arrange bins around the handle.</small></a></li>
+        <li><a href="https://scad.makerworkbox.com/#storehouse"><strong>Make a bin</strong><small>Choose the case, dividers and label holder.</small></a></li>
+        <li><a href="https://scad.makerworkbox.com/#labels"><strong>Make labels</strong><small>Choose the label size, text and symbols.</small></a></li>
+        <li><a href="https://scad.makerworkbox.com/#64811"><strong>Start with 15 bins</strong><small>Open the 3 × 6 layout for the small 64811 case.</small></a></li>
+      </ul>
+    </section>
+  </div>
+  <section class="feature cutlist" aria-labelledby="cutlist-title">
+    <div class="picture"><svg viewBox="0 0 200 130" aria-hidden="true"><rect x="16" y="13" width="168" height="104" rx="2" fill="#f4f8fc"/><g stroke="#355678" stroke-width="1.5"><path fill="#a9c8e8" d="M20 17h92v58H20z"/><path fill="#f3cfa5" d="M115 17h65v40h-65z"/><path fill="#a8d8cc" d="M115 60h44v53h-44z"/><path fill="#a9c8e8" d="M20 78h44v35H20z"/><path fill="#f3cfa5" d="M67 78h45v35H67z"/></g><path stroke="#7d93a8" stroke-width="1.5" d="M162 80l18-18M162 97l18-18M162 113l18-18"/></svg></div>
+    <div class="copy">
+      <h2 id="cutlist-title">Cutlist</h2>
+      <p>Enter part sizes, stock and blade kerf to lay out cuts on sheets and boards.</p>
+      <div class="actions"><a class="primary" href="https://cutlist.makerworkbox.com/">Open Cutlist</a></div>
+    </div>
+  </section>
+  <div class="resources">
+    <a href="/workspace.html">Earlier projects and offline tools</a>
+    <a href="https://github.com/MakerWorkbox/makerworkbox-scad/tree/feature/workbench-overhaul/workbox">Source and documentation</a>
+    <a href="/bins/about.html">Credits and source</a>
+  </div>
+</div>
+</main>
+</body>
+</html>

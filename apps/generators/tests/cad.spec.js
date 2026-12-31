@@ -8,7 +8,7 @@ const size = async (page) =>
 const source = (page) => editor(page).locator('.cm-content').innerText();
 
 test('the SCAD editor follows the theme and puts models into the print queue', async ({ page }) => {
-  await page.goto('/?editor=classic#cad');
+  await page.goto('/workspace.html?editor=classic#cad');
   const cad = editor(page);
   await expect(cad.locator('.cm-content')).toBeVisible({ timeout: 20000 });
   await page.getByRole('radio', { name: 'Dark' }).click();
@@ -33,7 +33,7 @@ for (const [hash, title, call] of [
   ['storehouse', 'Storehouse', 'difference'],
 ])
   test('a bin from ' + title + ' can be changed in the SCAD editor', async ({ page }) => {
-    await page.goto('/#' + hash);
+    await page.goto('/workspace.html#' + hash);
     const designer = page.frameLocator('iframe[title="' + title + '"]');
     await expect(designer.locator('#status')).toContainText('Ready', { timeout: 30000 });
     const expected = (await designer.locator('#measure').innerText()).match(/[\d.]+/g).map(Number);
@@ -46,7 +46,7 @@ for (const [hash, title, call] of [
   });
 
 test('every model that is sent reaches the editor', async ({ page }) => {
-  await page.goto('/?editor=classic');
+  await page.goto('/workspace.html?editor=classic');
   await page.evaluate(() => {
     const model = (name, size) => ({
       name,
@@ -83,7 +83,7 @@ test('every model that is sent reaches the editor', async ({ page }) => {
 });
 
 test('baseplates and labels can be changed in the SCAD editor', async ({ page }) => {
-  await page.goto('/?editor=classic#gridclick');
+  await page.goto('/workspace.html?editor=classic#gridclick');
   await page
     .frameLocator('iframe[src="/gridclick/"]')
     .getByRole('button', { name: 'Edit in SCAD' })
@@ -122,7 +122,7 @@ test('baseplates and labels can be changed in the SCAD editor', async ({ page })
 });
 
 test('a clear case lid keeps its window geometry and dimensions in SCAD', async ({ page }) => {
-  await page.goto('/?editor=classic#cases');
+  await page.goto('/workspace.html?editor=classic#cases');
   const tool = page.frameLocator('iframe[title=Cases]');
   await tool.locator('#lid-style').selectOption('window');
   await tool.getByRole('button', { name: 'Lid', exact: true }).click();
@@ -138,7 +138,7 @@ test('a clear case lid keeps its window geometry and dimensions in SCAD', async 
 });
 
 test('SCAD card and toolbar share a themed editor on phones and desktop', async ({ page }, info) => {
-  await page.goto('/?editor=classic');
+  await page.goto('/workspace.html?editor=classic');
   await page.locator('#landing a[href="#cad"]').click();
   const cad = editor(page);
   await expect(cad.locator('.cm-content')).toBeVisible({ timeout: 20000 });
@@ -172,7 +172,7 @@ test('SCAD card and toolbar share a themed editor on phones and desktop', async 
 });
 
 test('edit template as a copy without replacing the original generator', async ({ page }) => {
-  await page.goto('/?editor=classic#bins');
+  await page.goto('/workspace.html?editor=classic#bins');
   const bins = page.frameLocator('iframe[title=Bins]');
   await bins.locator('#width').fill('3');
   await bins.getByRole('button', { name: 'Edit in SCAD' }).click();
@@ -205,7 +205,7 @@ test('edit template as a copy without replacing the original generator', async (
 
 test('built-in example exposes working controls on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto('/?editor=classic#cad');
+  await page.goto('/workspace.html?editor=classic#cad');
   const cad = editor(page);
   await expect(cad.locator('.cm-content')).toBeVisible();
   await page.locator('#scad-templates').getByText('Examples…').click();
@@ -220,7 +220,7 @@ test('built-in example exposes working controls on a phone', async ({ page }) =>
 });
 
 test('copy a tool pocket to SCAD without changing the planner',async({page})=>{
-  await page.goto('/?editor=classic#planner');
+  await page.goto('/workspace.html?editor=classic#planner');
   await page.click('#add-tool');
   await page.fill('[name=title]','Driver');
   await page.check('[name=grips]');

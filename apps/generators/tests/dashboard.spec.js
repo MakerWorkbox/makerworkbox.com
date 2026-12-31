@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
 test('Workshop keeps the configured bin open while editing labels', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/workspace.html');
   await expect(page.locator('#landing img')).toHaveCount(3);
   await expect.poll(() => page.locator('main img').evaluateAll(images => images.every(image => image.naturalWidth > 0))).toBe(true);
   await page.locator('#landing a[href="#storehouse"]').click();
@@ -45,7 +45,7 @@ test('Workshop keeps the configured bin open while editing labels', async ({ pag
 });
 
 test('About explains local processing and temporary transfers', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/workspace.html');
   await expect(page.getByRole('heading', {name: 'What are you making?'})).toBeVisible();
   await page.getByRole('link', {name:'About'}).click();
   const about = page.frameLocator('iframe[title="About"]');
@@ -57,7 +57,7 @@ test('About explains local processing and temporary transfers', async ({ page })
 });
 
 test('the integrated planner and optimizer load under the dashboard', async ({ page }) => {
-  await page.goto('/#labels');
+  await page.goto('/workspace.html#labels');
   const labels = page.frameLocator('iframe[src="/labels/"]');
   await expect(labels.getByRole('heading', { name: 'Label planner' })).toBeVisible();
   expect((await page.request.get('/api/labels')).status()).toBe(404);
@@ -67,7 +67,7 @@ test('the integrated planner and optimizer load under the dashboard', async ({ p
 
 test('system theme and saved changes follow every open tool', async ({page}) => {
   await page.emulateMedia({colorScheme:'dark'})
-  await page.goto('/')
+  await page.goto('/workspace.html')
   const theme = page.getByRole('radiogroup',{name:'Color theme'})
   const mode = name => theme.getByRole('radio',{name})
   await expect(mode('System')).toBeChecked()
@@ -92,7 +92,7 @@ test('system theme and saved changes follow every open tool', async ({page}) => 
 })
 
 test('theme slider supports dragging and fits small screens',async({page})=>{
-  await page.goto('/#about')
+  await page.goto('/workspace.html#about')
   const group = page.getByRole('radiogroup',{name:'Color theme'})
   const light = group.getByRole('radio',{name:'Light'})
   const dark = group.getByRole('radio',{name:'Dark'})
@@ -138,7 +138,7 @@ test('compact navigation works without the Popover API', async ({page}) => {
     delete HTMLElement.prototype.showPopover;
   });
   await page.setViewportSize({width:390,height:844});
-  await page.goto('/');
+  await page.goto('/workspace.html');
   const more = page.locator('#more-tools');
   const menu = page.locator('#tool-overflow');
   await more.press('Enter');
@@ -154,7 +154,7 @@ test('compact navigation works without the Popover API', async ({page}) => {
 
 test('compact navigation keeps every tool and theme accessible across rotations', async ({page}) => {
   await page.setViewportSize({width:390,height:844})
-  await page.goto('/')
+  await page.goto('/workspace.html')
   const more = page.getByRole('button',{name:'More tools and theme'})
   const menu = page.locator('#tool-overflow')
   await expect(page.locator('.rail > a:visible')).toHaveCount(4)
@@ -172,7 +172,7 @@ test('compact navigation keeps every tool and theme accessible across rotations'
 
 test('case source links are separate from tool navigation', async ({ page }) => {
   for (const [tool, repo] of [['cases', 'smkent/monoscad'], ['enclosures', 'hominoids/SBC_Case_Builder']]) {
-    await page.goto('/#customizer');
+    await page.goto('/workspace.html#customizer');
     const card = page.locator('.case-card').filter({ has: page.locator(`a[href="#${tool}"]`) });
     const source = card.getByRole('link', { name: 'github.com/' + repo });
     await expect(source).toHaveAttribute('href', 'https://github.com/' + repo);
@@ -184,7 +184,7 @@ test('case source links are separate from tool navigation', async ({ page }) => 
 });
 
 test('home opens the SCAD editor, storage tools and Cutlist without replacing the customizer', async ({page}, info) => {
-  await page.goto('/');
+  await page.goto('/workspace.html');
   const landing = page.locator('#landing');
   const models = page.locator('#model-library');
   const open = landing.getByRole('link', {name: 'Open in browser'});
@@ -216,29 +216,29 @@ test('home opens the SCAD editor, storage tools and Cutlist without replacing th
 });
 
 test('organizer shortcut selects HF, keeps an existing revision and respects a canceled switch', async ({page}) => {
-  await page.goto('/');
+  await page.goto('/workspace.html');
   const hf = page.locator('#landing [data-system="hf"]');
   await hf.click();
   await expect(page.locator('#system')).toHaveValue('high');
   await page.selectOption('#system', 'short');
   await page.click('#add');
-  await page.goto('/#home');
+  await page.goto('/workspace.html#home');
   await hf.click();
   await expect(page.locator('#system')).toHaveValue('short');
-  await page.goto('/#home');
+  await page.goto('/workspace.html#home');
   page.once('dialog', dialog => dialog.dismiss());
   await page.locator('#landing [data-system="gf"]').click();
   await expect(page.locator('#system')).toHaveValue('short');
   await expect(page.locator('#wb-note')).toContainText('still open');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('makerworkbox.layout.v1')).bins)).toHaveLength(1);
-  await page.goto('/#home');
+  await page.goto('/workspace.html#home');
   page.once('dialog', dialog => dialog.accept());
   await page.locator('#landing [data-system="gf"]').click();
   await expect(page.locator('#system')).toHaveValue('gf');
 });
 
 test('a planner shortcut can be opened directly and reload keeps the selected profile', async ({page}) => {
-  await page.goto('/#planner-hf');
+  await page.goto('/workspace.html#planner-hf');
   await expect(page.locator('#system')).toHaveValue('high');
   await expect(page).toHaveURL(/#planner$/);
   await page.selectOption('#system','tall');
@@ -247,7 +247,7 @@ test('a planner shortcut can be opened directly and reload keeps the selected pr
 });
 
 test('a full browser store never replaces in-memory bins or their undo history', async ({page}) => {
-  await page.goto('/#planner');
+  await page.goto('/workspace.html#planner');
   await page.click('#add');
   await page.evaluate(() => {
     const write = Storage.prototype.setItem;
@@ -258,7 +258,7 @@ test('a full browser store never replaces in-memory bins or their undo history',
   });
   await page.click('#add');
   await expect(page.locator('.tile')).toHaveCount(2);
-  await page.goto('/#home');
+  await page.goto('/workspace.html#home');
   await page.locator('#landing [data-system="gf"]').click();
   await expect(page.locator('#system')).toHaveValue('gf');
   await expect(page.locator('.tile')).toHaveCount(2);
@@ -266,7 +266,7 @@ test('a full browser store never replaces in-memory bins or their undo history',
   await expect(page.locator('.tile')).toHaveCount(1);
   await page.click('#plan-redo');
   await expect(page.locator('.tile')).toHaveCount(2);
-  await page.goto('/#home');
+  await page.goto('/workspace.html#home');
   await page.locator('main [data-panel="projects"]').click();
   const download = page.waitForEvent('download');
   await page.click('#backup');
@@ -275,10 +275,10 @@ test('a full browser store never replaces in-memory bins or their undo history',
 });
 
 test('an older homepage tab preserves another tab’s saved case interior', async ({page,context}) => {
-  await page.goto('/');
+  await page.goto('/workspace.html');
   await expect(page.locator('#workbox')).toBeEnabled();
   const other = await context.newPage();
-  await other.goto('/');
+  await other.goto('/workspace.html');
   const interior = {profile:'gf', width:126, depth:126, height:4, bins:[], interior:true};
   await other.evaluate(p=>localStorage.setItem('makerworkbox.layout.v1', JSON.stringify(p)),interior);
   await page.locator('#landing [data-system="hf"]').click();
@@ -288,7 +288,7 @@ test('an older homepage tab preserves another tab’s saved case interior', asyn
 });
 
 test('the organizer shortcut leaves an existing case interior intact', async ({page}) => {
-  await page.goto('/');
+  await page.goto('/workspace.html');
   const interior = {profile: 'gf', width: 126, depth: 126, height: 4, bins: [], interior: true};
   await page.evaluate(p => localStorage.setItem('makerworkbox.layout.v1', JSON.stringify(p)), interior);
   await page.reload();
@@ -299,7 +299,7 @@ test('the organizer shortcut leaves an existing case interior intact', async ({p
 });
 
 test('planner fills the workspace and shares the toolbar printer', async ({page},info)=>{
-  await page.goto('/#planner')
+  await page.goto('/workspace.html#planner')
   await page.locator('#printer-profile').click()
   const dialog=page.getByRole('dialog',{name:'Printer',exact:true})
   await dialog.getByLabel('Start from').selectOption({label:'Bambu Lab X1C · 256 × 256 mm'})

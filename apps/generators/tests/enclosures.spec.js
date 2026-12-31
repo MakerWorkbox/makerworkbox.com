@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { unzipSync, strFromU8 } from 'fflate';
 
 test('SBC cases keep their settings across tools, queue a finished lid and reopen from a project', async ({ page }) => {
-  await page.goto('/#customizer');
+  await page.goto('/workspace.html#customizer');
   await page.locator('main a[href="#enclosures"]').click();
   const tool = page.frameLocator('iframe[title="SBC cases"]');
   await tool.locator('#board').selectOption('rpizero2w');
@@ -43,7 +43,7 @@ test('SBC cases keep their settings across tools, queue a finished lid and reope
 });
 
 test('stack heights and port openings reach an editable SCAD project', async ({ page }) => {
-  await page.goto('/#cad');
+  await page.goto('/workspace.html#cad');
   await page.locator('#scad-templates button').first().click();
   await page.getByRole('button', { name: 'Board enclosures' }).click();
   const draft = page.frameLocator('#scad-draft');

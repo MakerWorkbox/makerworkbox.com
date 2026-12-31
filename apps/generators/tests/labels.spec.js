@@ -261,7 +261,7 @@ test.describe('touch navigation',()=>{
   test.use({viewport:{width:375,height:812},hasTouch:true,isMobile:true})
   for (const colorScheme of ['light','dark']) test('compact label header in '+colorScheme,async({page})=>{
     await page.emulateMedia({colorScheme})
-    await page.goto('/#labels')
+    await page.goto('/workspace.html#labels')
     const app = page.frameLocator('iframe[src="/labels/"]')
     const first = app.locator('.library li').first()
     await expect(first).toBeInViewport({ratio:1})

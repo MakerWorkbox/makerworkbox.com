@@ -36,7 +36,7 @@ async function photograph(page, sheet) {
 }
 
 test('trace a tool locally, rotate the pocket and export with parts bins', async ({ page }) => {
-  await page.goto('/#planner');
+  await page.goto('/workspace.html#planner');
   await page.click('#add-tool');
   await page.fill('.pocket-dialog [name=title]', 'T handle');
   await page.click('#trace-photo');
@@ -92,7 +92,7 @@ test('calibrate an inch mat and manually trace on a phone', async ({ browser, ba
     colorScheme: 'dark',
   });
   try {
-    await page.goto('/#planner');
+    await page.goto('/workspace.html#planner');
     await page.tap('#add-tool');
     await page.tap('#trace-photo');
     await page.selectOption('[name=reference]', 'mat');
@@ -128,7 +128,7 @@ test('calibrate an inch mat and manually trace on a phone', async ({ browser, ba
 });
 
 test('four-point correction and decoded image limits', async ({ page }) => {
-  await page.goto('/#planner');
+  await page.goto('/workspace.html#planner');
   const result = await page.evaluate(async () => {
     const { projection } = await import('/planner/calibration.js');
     const { photoSize } = await import('/planner/photo-size.js');
@@ -170,7 +170,7 @@ test('four-point correction and decoded image limits', async ({ page }) => {
 });
 
 test('fit check exports a Letter PDF at actual size and tiles large tools', async ({ page }) => {
-  await page.goto('/#planner');
+  await page.goto('/workspace.html#planner');
   await page.click('#add-tool');
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('#fit-sheet')]);
   expect(download.suggestedFilename()).toBe('pocket-fit-check.pdf');
@@ -190,7 +190,7 @@ test('fit check exports a Letter PDF at actual size and tiles large tools', asyn
 });
 
 test('straightening uses millimeter coordinates even on a rectangular mat', async ({ page }) => {
-  await page.goto('/#planner');
+  await page.goto('/workspace.html#planner');
   const result = await page.evaluate(async () => {
     const { straighten } = await import('/planner/calibration.js');
     const a = 0.55,

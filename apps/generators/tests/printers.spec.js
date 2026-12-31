@@ -23,7 +23,7 @@ const use = (page, ...profiles) =>
   );
 
 test('saved printers are chosen, edited and removed with the keyboard', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/workspace.html');
   expect(await page.evaluate(() => currentPrinter())).toBeNull();
   await page.locator('header a[href="#about"]').focus();
   await page.evaluate(() => {
@@ -65,7 +65,7 @@ test('saved printers are chosen, edited and removed with the keyboard', async ({
 });
 
 test('larger printer presets show full beds and set usable baseplate space', async ({page}) => {
-  await page.goto('/#gridclick');
+  await page.goto('/workspace.html#gridclick');
   const grid = page.frameLocator('iframe[title=Baseplates]');
   await expect(grid.locator('#settings:not([inert])')).toBeVisible();
   await page.evaluate(() => openPrinters());
@@ -85,7 +85,7 @@ test('larger printer presets show full beds and set usable baseplate space', asy
 });
 
 test('damaged printer data is ignored', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/workspace.html');
   for (const value of [
     '{',
     'null',
@@ -98,7 +98,7 @@ test('damaged printer data is ignored', async ({ page }) => {
 });
 
 test('open tools follow the shared printer', async ({ page }) => {
-  await page.goto('/#gridclick');
+  await page.goto('/workspace.html#gridclick');
   const grid = page.frameLocator('iframe[src="/gridclick/"]');
   await expect(grid.locator('[name=printer]')).toHaveValue('h3c');
   await page.evaluate(() => {
@@ -135,7 +135,7 @@ test('open tools follow the shared printer', async ({ page }) => {
 });
 
 test('a shared printer never overrides settings in a link', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/workspace.html');
   await use(page, printer);
   await page.goto('/gridclick/?plate_size=84,84&printer=x2d&bed_size=60,100');
   await expect(page.locator('[name=printer]')).toHaveValue('x2d');
@@ -157,7 +157,7 @@ test('the preferred slicer comes first', async ({ page }) => {
 });
 
 test('bins open a matching label draft without losing an unfinished one', async ({ page }) => {
-  await page.goto('/#storehouse');
+  await page.goto('/workspace.html#storehouse');
   const bin = page.frameLocator('iframe[title="Storehouse"]');
   await bin.locator('[name=label]').selectOption('v2');
   await bin.locator('[name=units]').selectOption('0.8');
@@ -190,7 +190,7 @@ test('bins open a matching label draft without losing an unfinished one', async 
 });
 
 test('makeLabels adds a batch once, whether the planner is open or not', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/workspace.html');
   await use(page, printer);
   await page.evaluate(() => makeLabels({ system: 'hf', units: 1, texts: ['M3', ' M4 ', ''] }));
   const labels = page.frameLocator('iframe[src="/labels/"]');
@@ -223,7 +223,7 @@ test('makeLabels adds a batch once, whether the planner is open or not', async (
 });
 
 test('a bin with several sockets opens that many drafts, and cancel discards them', async ({ page }) => {
-  await page.goto('/#storehouse');
+  await page.goto('/workspace.html#storehouse');
   const bin = page.frameLocator('iframe[title="Storehouse"]');
   await bin.locator('[name=label]').selectOption('v2');
   await bin.locator('#width').fill('3');
@@ -273,7 +273,7 @@ test('typing in a label dialog keeps focus while the planner updates', async ({ 
 });
 
 test('a low build height warns on the actual mesh and prevents queue export', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/workspace.html');
   await use(page, { ...printer, height: 40 });
   await chooseWorkspace(page, 'storehouse');
   const bin = page.frameLocator('iframe[title="Storehouse"]');
@@ -287,9 +287,9 @@ test('a low build height warns on the actual mesh and prevents queue export', as
 });
 
 test('case layer follows the shared profile until edited locally', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/workspace.html');
   await use(page, printer);
-  await page.goto('/#cases');
+  await page.goto('/workspace.html#cases');
   const tool = page.frameLocator('iframe[title=Cases]');
   await expect(tool.locator('[name=layer]')).toHaveValue('0.16');
   await tool.locator('#lid-style').selectOption('window');

@@ -1,7 +1,7 @@
 import { chooseWorkspace } from './workspaces.js';
 import { test, expect } from '@playwright/test';
 test('bin history retains the planner edit and its initial settings', async ({ page }) => {
-  await page.goto('/#planner');
+  await page.goto('/workspace.html#planner');
   await page.click('#add');
   await page.click('#edit');
   const bin = page.frameLocator('iframe[title=Bins]');
@@ -16,7 +16,7 @@ test('bin history retains the planner edit and its initial settings', async ({ p
   await expect(page.locator('#bw')).toHaveValue('2');
 });
 test('reopening Cases from the toolbar refreshes changed interiors', async ({ page }) => {
-  await page.goto('/#cases');
+  await page.goto('/workspace.html#cases');
   const c = page.frameLocator('iframe[title=Cases]');
   await c.locator('#plan-case').click();
   await page.click('#add');
@@ -28,7 +28,7 @@ test('reopening Cases from the toolbar refreshes changed interiors', async ({ pa
   await expect(c.locator('#interior-note')).toContainText('2 planned');
 });
 test('case labels split across small plates without changing the library', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/workspace.html');
   const jobs = await page.evaluate(async () => {
     localStorage.setItem(
       'makerworkbox.labels.v1.plate',
@@ -47,7 +47,7 @@ test('case labels split across small plates without changing the library', async
   expect(jobs.library).toBeNull();
 });
 test('legacy backup leaves local presets intact', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/workspace.html');
   await page.click('#workbox');
   const key = 'makerworkbox.presets.v1';
   const presets = JSON.stringify([{ name: 'Spare', query: '?width=2', tool: '/bins/' }]);

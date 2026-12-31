@@ -54,6 +54,12 @@ dialog.querySelector('#profiles').onclick = () => {
 };
 const shared = () => readShared({ open, loadLayout, note });
 function route() {
+  if (location.hash === '#projects' || location.hash === '#queue') {
+    const panel = location.hash.slice(1);
+    history.replaceState(null, '', '#home');
+    open(panel);
+    return;
+  }
   const shortcut = /^#planner-(hf|gf)$/.exec(location.hash);
   if (shortcut) {
     let message;

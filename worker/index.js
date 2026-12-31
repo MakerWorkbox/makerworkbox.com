@@ -16,8 +16,22 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url),
       path = url.pathname
-    if (path === '/bins/credits.html') return Response.redirect(new URL('/bins/about.html', url), 301)
-    const download = match(path)
+    const app = url.hostname === 'scad.makerworkbox.com' ? '/workbox'
+      : url.hostname === 'cutlist.makerworkbox.com' ? '/cut-optimizer' : null
+    if (app) {
+      if (!['GET', 'HEAD'].includes(request.method)) return error(405)
+      if (path === '/site.webmanifest' && app === '/cut-optimizer') {
+        return Response.json({
+          name: 'Maker Workbox Cutlist', short_name: 'Cutlist', start_url: '/', scope: '/', display: 'standalone',
+          icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png' }],
+        }, { headers })
+      }
+      // Each app uses relative paths. Keep suite endpoints on the apex only.
+      if (!/^\/(?:favicon[^/]*|apple-touch-icon\.png|icon-[^/]+|site\.webmanifest)$/.test(path))
+        url.pathname = app + path
+    }
+    if (!app && path === '/bins/credits.html') return Response.redirect(new URL('/bins/about.html', url), 301)
+    const download = !app && match(path)
     // Only the random download URL grants access to an individual upload.
     if (download && ['GET', 'HEAD'].includes(request.method)) {
       let id
@@ -28,7 +42,7 @@ export default {
       }
       return ctx.exports.Transfer.get(id).fetch(new Request(url, { method: request.method }))
     }
-    if (path === '/slicer/status') return Response.json({ ttl, maxBytes }, { headers })
+    if (!app && path === '/slicer/status') return Response.json({ ttl, maxBytes }, { headers })
     if (path === '/slicer/projects' && request.method === 'POST') {
       if (
         request.headers.get('origin') !== url.origin ||

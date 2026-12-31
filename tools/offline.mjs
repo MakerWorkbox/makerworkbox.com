@@ -10,6 +10,7 @@ export function offline() {
     .filter(
       (p) =>
         !p.endsWith('/service-worker.js') &&
+        !p.startsWith('/workbox/') &&
         !p.startsWith('/slicer/') &&
         !p.startsWith('/api/') &&
         !p.endsWith('.map'),

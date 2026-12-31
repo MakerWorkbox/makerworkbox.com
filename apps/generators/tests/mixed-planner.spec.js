@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 
 test('planner reset can be cancelled, undone and persisted', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto('/#planner');
+  await page.goto('/workspace.html#planner');
   await page.fill('#wide', '168');
   await page.click('#apply');
   await page.click('#add');
@@ -29,7 +29,7 @@ test('planner reset can be cancelled, undone and persisted', async ({ page }) =>
 });
 
 test('batch placement is atomic and carries into a fitted case', async ({ page }) => {
-  await page.goto('/#planner');
+  await page.goto('/workspace.html#planner');
   await page.fill('#wide', '168');
   await page.fill('#deep', '126');
   await page.click('#apply');
@@ -61,7 +61,7 @@ test('batch placement is atomic and carries into a fitted case', async ({ page }
 });
 
 test('compact arrangements preserve tool settings and undo as one edit', async ({ page }) => {
-  await page.goto('/#planner');
+  await page.goto('/workspace.html#planner');
   await page.click('#add-tool');
   await page.fill('[name=title]', 'Driver');
   await page.check('[name=grips]');
@@ -82,7 +82,7 @@ test('compact arrangements preserve tool settings and undo as one edit', async (
 });
 
 test('queue builds repeated designs once and keeps every copy after reload', async ({ page }) => {
-  await page.goto('/#planner');
+  await page.goto('/workspace.html#planner');
   const workers = [];
   page.on('worker', (w) => workers.push(w.url()));
   await page.evaluate(async () => {
@@ -123,7 +123,7 @@ test('queue builds repeated designs once and keeps every copy after reload', asy
 });
 
 test('named pockets are safe XML and separate files work even on a smaller bed', async ({ page }) => {
-  await page.goto('/#planner');
+  await page.goto('/workspace.html#planner');
   await page.click('#add-tool');
   const name = 'Wrench & "ratchet" <kit> ../$&';
   await page.fill('[name=title]', name);
@@ -161,7 +161,7 @@ test('named pockets are safe XML and separate files work even on a smaller bed',
 test('separate colored bins keep the queued placement without selecting a slicer preset', async ({
   page,
 }) => {
-  await page.goto('/#planner');
+  await page.goto('/workspace.html#planner');
   await page.evaluate(() => {
     const profile = {
       id: 'small',
@@ -205,7 +205,7 @@ test('return to a linked clear stacking case after reloading the planner', async
     await new Promise((resolve) => setTimeout(resolve, 600));
     await route.fulfill({ response });
   });
-  await page.goto('/#cases');
+  await page.goto('/workspace.html#cases');
   const c = page.frameLocator('iframe[title=Cases]');
   await c.locator('[name=width]').fill('3');
   await c.locator('[name=depth]').fill('2');
@@ -231,7 +231,7 @@ test('return to a linked clear stacking case after reloading the planner', async
 test('toolbar navigation follows the linked shell and prompts before replacing a different case', async ({
   page,
 }) => {
-  await page.goto('/#cases');
+  await page.goto('/workspace.html#cases');
   const c = page.frameLocator('iframe[title=Cases]');
   await c.locator('[name=width]').fill('3');
   await c.locator('[name=depth]').fill('2');
@@ -262,7 +262,7 @@ test('toolbar navigation follows the linked shell and prompts before replacing a
 });
 
 test('printable layout map and parts CSV agree on tool and bin identifiers', async ({ page }) => {
-  await page.goto('/#planner');
+  await page.goto('/workspace.html#planner');
   await page.click('#add-tool');
   await page.fill('[name=title]', '=Probe <script> & "tip"');
   await page.click('.pocket-dialog [type=submit]');
@@ -295,7 +295,7 @@ test('printable layout map and parts CSV agree on tool and bin identifiers', asy
 test('linked case edits stay out of planner undo and same-size replacements require relinking', async ({
   page,
 }) => {
-  await page.goto('/#cases');
+  await page.goto('/workspace.html#cases');
   const frame = page.frameLocator('iframe[title=Cases]');
   await frame.locator('[name=width]').fill('3');
   await frame.locator('[name=depth]').fill('2');

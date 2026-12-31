@@ -27,7 +27,7 @@ test('slicer transfers accept the acrylic pause file and reject unrelated entrie
   assert.equal(hasModel(other, other.length), false)
 })
 
-test('public build uses SQLite, only the apex domain and fits Workers Free asset limits', () => {
+test('public build uses SQLite, the three Maker Workbox domains and fits Workers Free asset limits', () => {
   const root = '.cloudflare/output/v1/workers/default/'
   const config = JSON.parse(readFileSync(root + 'worker.config.json'))
   assert.equal(config.assets.runWorkerFirst, true)
@@ -38,7 +38,8 @@ test('public build uses SQLite, only the apex domain and fits Workers Free asset
   assert.equal(config.observability.logs.persist, false)
   assert.equal(config.observability.traces.enabled, false)
   assert.equal(config.workersDev, false)
-  assert.deepEqual(config.domains, [{ hostname: 'makerworkbox.com', production: true, previews: false }])
+  assert.deepEqual(config.domains, ['makerworkbox.com','scad.makerworkbox.com','cutlist.makerworkbox.com']
+    .map(hostname => ({ hostname, production: true, previews: false })))
   assert.equal(config.triggers?.length || 0, 0)
   assert.equal(config.env.UPLOAD_LIMIT.type, 'rate-limit')
   assert.deepEqual(config.env.UPLOAD_LIMIT.simple, { limit: 10, period: 60 })
@@ -76,6 +77,18 @@ test('a download started before expiry drains while new requests are denied', as
   })
   try {
     const { Transfer, default: worker } = await import('../worker/index.js')
+    const assets = { ASSETS: { fetch(req) { return new Response(new URL(req.url).pathname) } } }
+    for (const [host, path, expected] of [
+      ['makerworkbox.com', '/', '/index.html'],
+      ['makerworkbox.com', '/workspace.html', '/workspace.html'],
+      ['scad.makerworkbox.com', '/', '/workbox/index.html'],
+      ['scad.makerworkbox.com', '/workbox.wasm.gz', '/workbox/workbox.wasm.gz'],
+      ['cutlist.makerworkbox.com', '/', '/cut-optimizer/index.html'],
+      ['cutlist.makerworkbox.com', '/assets/main.js', '/cut-optimizer/assets/main.js'],
+    ]) {
+      const response = await worker.fetch(new Request('https://' + host + path), assets, {})
+      assert.equal(await response.text(), expected)
+    }
     const upload = new Request('https://example.com/slicer/projects', {
       method: 'POST', body: '1234',
       headers: {

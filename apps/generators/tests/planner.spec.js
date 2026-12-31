@@ -3,7 +3,7 @@ import { strFromU8, unzipSync } from 'fflate';
 import { test, expect } from '@playwright/test';
 test.use({ hasTouch: true, viewport: { width: 375, height: 812 }, isMobile: true });
 test('draw resize move with touch and return to the planner', async ({ page }, info) => {
-  await page.goto('/');
+  await page.goto('/workspace.html');
   await page.tap('header a[href="#planner"]');
   const grid = page.locator('#wb-board');
   await grid.scrollIntoViewIfNeeded();
@@ -43,7 +43,7 @@ test('draw resize move with touch and return to the planner', async ({ page }, i
   await expect(app.locator('#columns')).toHaveValue('2');
 });
 test('rotated case sections and shared settings', async ({ page }, info) => {
-  await page.goto('/#planner');
+  await page.goto('/workspace.html#planner');
   await page.selectOption('#system', 'high');
   await expect(page.locator('#summary')).toContainText('48 empty');
   await page.selectOption('#label-type', 'snap');
@@ -74,7 +74,7 @@ test('two-color shelf reaches the designer and print queue', async ({ page }, in
   page.on('console', (m) => {
     if (m.text().includes('Shader Error')) errors.push(m.text());
   });
-  await page.goto('/#planner');
+  await page.goto('/workspace.html#planner');
   await page.selectOption('#system', 'high');
   await page.selectOption('#label-type', 'adhesive');
   await page.selectOption('[name=paint]', 'shelf');
@@ -108,7 +108,7 @@ test('two-color shelf reaches the designer and print queue', async ({ page }, in
   expect(errors).toEqual([]);
 });
 test('custom socket widths and corrected divider counts survive a round trip', async ({ page }) => {
-  await page.goto('/#planner');
+  await page.goto('/workspace.html#planner');
   await page.click('#add');
   await page.fill('#bw', '2');
   await page.fill('#caption', 'Parts');
@@ -135,13 +135,13 @@ test('custom socket widths and corrected divider counts survive a round trip', a
 });
 
 test('legacy HF wall changes keep the original floor through reload and SCAD handoff', async ({ page }) => {
-  await page.goto('/?editor=classic');
+  await page.goto('/workspace.html?editor=classic');
   await page.evaluate(() => localStorage.setItem('makerworkbox.layout.v1', JSON.stringify({
     profile: 'short', width: 10, depth: 4, height: 4,
     bins: [{ x: 0, y: 0, w: 2, d: 1, text: '', custom: { wall: 1.6 } }],
   })));
   await page.reload();
-  await page.goto('/?editor=classic#planner');
+  await page.goto('/workspace.html?editor=classic#planner');
   await page.selectOption('#hf-wall', '0.8');
   await page.locator('.tile').first().click();
   await page.click('#edit');

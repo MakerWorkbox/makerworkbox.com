@@ -22,7 +22,7 @@ test('case previews share repeated bin meshes and skip packaging', async ({ page
       }),
     );
   });
-  await page.goto('/#cases');
+  await page.goto('/workspace.html#cases');
   const c = page.frameLocator('iframe[title=Cases]');
   await c.locator('[name=width]').fill('3');
   await c.locator('[name=depth]').fill('2');
@@ -83,7 +83,7 @@ test('3D planner positions rotated HF sections and reuses one geometry', async (
       JSON.stringify({ profile: 'high', width: 10, depth: 4, height: 4, bins }),
     );
   });
-  await page.goto('/#planner');
+  await page.goto('/workspace.html#planner');
   const { placements, width, depth } = await page.evaluate(async () => {
     const { positions } = await import('/planner/preview.js');
     return positions(JSON.parse(localStorage.getItem('makerworkbox.layout.v1')), () => ({

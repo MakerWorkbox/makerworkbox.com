@@ -5,7 +5,8 @@ export default defineConfig({
     name: 'makerworkbox',
     compatibilityDate: '2026-10-01',
     entrypoint: 'worker/index.js',
-    domains: [{ hostname: 'makerworkbox.com', production: true, previews: false }],
+    domains: ['makerworkbox.com', 'scad.makerworkbox.com', 'cutlist.makerworkbox.com']
+      .map(hostname => ({ hostname, production: true, previews: false })),
     workersDev: false,
     previewUrls: false,
     // Slicer download paths contain short-lived bearer tokens.

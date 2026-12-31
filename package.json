@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "setup": "git submodule update --init --recursive apps/cad/source apps/sbc/source && npm -C apps/cad/source/app ci && npm ci && npm -C apps/generators ci && npm -C apps/labels/app ci && npm -C apps/cut-optimizer ci",
-    "build:scad": "pwsh -NoProfile -File apps/cad/source/tools/build-wasm.ps1 && pwsh -NoProfile -File apps/cad/source/tools/build-wasm.ps1 -Editor && npm -C apps/cad/source/app run build -- --config ../../../../tools/cad-vite.mjs && node apps/cad/source/tools/site.mjs apps/cad/dist",
+    "build:scad": "pwsh -NoProfile -File apps/cad/source/tools/build-wasm.ps1 && pwsh -NoProfile -File apps/cad/source/tools/build-wasm.ps1 -Editor && pwsh -NoProfile -File apps/cad/source/tools/build-wasm.ps1 -Workbox && npm -C apps/cad/source/app run build -- --config ../../../../tools/cad-vite.mjs && node apps/cad/source/tools/site.mjs apps/cad/dist",
     "build:shell": "pwsh -NoProfile -File tools/build-shell.ps1",
     "build": "npm run build:shell && npm run build:scad && npm -C apps/generators run build && npm -C apps/labels/app run build && npm -C apps/cut-optimizer run build && node tools/assemble.mjs",
     "start": "cf dev",

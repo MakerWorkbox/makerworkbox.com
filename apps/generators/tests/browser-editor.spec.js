@@ -4,7 +4,7 @@ import { chooseWorkspace } from './workspaces.js';
 test('the Rust editor retains the model and queues a 3D print', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('/');
+  await page.goto('/workspace.html');
   await page.click('#workspace');
   await page.fill('#workspace-menu input', 'scad');
   await page.keyboard.press('Enter');
@@ -24,7 +24,7 @@ test('the Rust editor retains the model and queues a 3D print', async ({ page })
   expect(errors).toEqual([]);
 });
 test('the workspace picker keeps input typed as soon as it opens', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/workspace.html');
   const trigger = page.locator('#workspace');
   await expect(trigger).toBeVisible();
   // Reproduce input in the same task that opens the popover, before its queued toggle event.
@@ -45,7 +45,7 @@ test('the workspace picker keeps input typed as soon as it opens', async ({ page
 });
 
 test('the workspace picker searches models and restores the current route', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/workspace.html');
   await page.click('#workspace');
   await page.fill('#workspace-menu input', 'rugged lid');
   await page.keyboard.press('Enter');
@@ -58,7 +58,7 @@ test('the workspace picker searches models and restores the current route', asyn
 });
 
 test('switching to project files keeps the Rust document and both theme bridges', async ({ page }) => {
-  await page.goto('/#cad');
+  await page.goto('/workspace.html#cad');
   const rust = page.frameLocator('iframe[src^="/cad/editor/"]');
   await expect(rust.locator('output')).toContainText('Ready', { timeout: 25000 });
   await page.click('#scad-templates button:nth-child(2)');
@@ -75,7 +75,7 @@ test('switching to project files keeps the Rust document and both theme bridges'
 });
 
 test('Customizer imports a local parametric model into the shared editor', async ({ page }) => {
-  await page.goto('/#customizer');
+  await page.goto('/workspace.html#customizer');
   await expect(page.locator('#model-import button')).toBeVisible();
   await page.setInputFiles('#model-import input', {
     name: 'Test case.scad',

@@ -5,7 +5,7 @@ test('stacking case uses matched clip seats, preview and isolated acrylic pause 
   page,
 }) => {
   test.setTimeout(90000);
-  await page.goto('/#cases');
+  await page.goto('/workspace.html#cases');
   const c = page.frameLocator('iframe[title=Cases]');
   await c.locator('[name=width]').fill('3');
   await c.locator('[name=depth]').fill('2');
@@ -111,7 +111,7 @@ test('insert retains a local SVG, exports its pocket and rejects a missing profi
 });
 test('a fresh offline tab can generate parts and excludes transfer paths', async ({ page, context }) => {
   test.setTimeout(120000);
-  await page.goto('/');
+  await page.goto('/workspace.html');
   await page.evaluate(async () => {
     const old = await caches.open('workbox-site-previous');
     const original = await fetch('/measure.js');
@@ -149,7 +149,7 @@ test('a fresh offline tab can generate parts and excludes transfer paths', async
   expect(keys.flat().some((s) => s.includes('?') || s.includes('/slicer/'))).toBeFalsy();
   await context.setOffline(true);
   const tab = await context.newPage();
-  await tab.goto('/#planner');
+  await tab.goto('/workspace.html#planner');
   const grid = await tab.evaluate(async () => {
     const data = await (await fetch('/planner/calibration-letter.pdf')).arrayBuffer();
     return new TextDecoder().decode(data.slice(0, 5));

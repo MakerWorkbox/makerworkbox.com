@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test('phone shows editable parts before opening settings', async ({page}) => {
   await page.setViewportSize({width:375,height:667});
-  await page.goto('/#kerfpath');
+  await page.goto('/workspace.html#kerfpath');
   const app = page.frameLocator('iframe[src="/cut-optimizer/"]');
   await expect(app.getByLabel('parts 1 name', {exact:true})).toBeInViewport({ratio:1});
   await expect(app.locator('#cut-settings')).toBeHidden();
