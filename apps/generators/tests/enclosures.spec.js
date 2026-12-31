@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { unzipSync, strFromU8 } from 'fflate';
 
 test('SBC cases keep their settings across tools, queue a finished lid and reopen from a project', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#customizer');
   await page.locator('main a[href="#enclosures"]').click();
   const tool = page.frameLocator('iframe[title="SBC cases"]');
   await tool.locator('#board').selectOption('rpizero2w');

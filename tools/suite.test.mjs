@@ -8,6 +8,10 @@ test('all dashboard destinations and bundled assets resolve locally', () => {
   const routes = Array.from(home.matchAll(/data-app="([^"]+)"/g), m => m[1]);
   assert.deepEqual(routes.sort(), ['/bins/', '/bins/about.html', '/bins/cases/', '/bins/enclosures/', '/bins/storehouse.html',
     '/cad/?embed=site', '/cut-optimizer/', '/gridclick/', '/labels/']);
+  for (const asset of ['home.css', 'editor.png', 'drawer.webp', 'organizer.webp']) {
+    assert.ok(home.includes('/landing/' + asset));
+    assert.ok(statSync('dist/landing/' + asset).size > 0);
+  }
   const manifest = JSON.parse(readFileSync('dist/site.webmanifest'));
   assert.deepEqual(readFileSync('dist/cad/icon.svg'), readFileSync('apps/cad/source/app/public/icon.svg'));
   assert.ok(home.includes('src="/mark.svg"'));

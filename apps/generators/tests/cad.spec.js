@@ -139,7 +139,7 @@ test('a clear case lid keeps its window geometry and dimensions in SCAD', async 
 
 test('SCAD card and toolbar share a themed editor on phones and desktop', async ({ page }, info) => {
   await page.goto('/?editor=classic');
-  await page.locator('main a[href="#cad"]').click();
+  await page.locator('#landing a[href="#cad"]').click();
   const cad = editor(page);
   await expect(cad.locator('.cm-content')).toBeVisible({ timeout: 20000 });
   await expect.poll(async () => (await size(page))[0], { timeout: 20000 }).toBeGreaterThan(0);

@@ -82,7 +82,6 @@
   color: inherit;
   padding: 20px 10px;
 }
-main.library .community,
 main.library .wb-start {
   display: none;
 }
@@ -164,15 +163,6 @@ main.library .wb-start {
   .workspaces main nav img,
   .workspaces main nav svg {
     height: clamp(108px, 15vh, 158px);
-  }
-  .workspaces main:not(.library) nav a[href='#cad'] {
-    order: -3;
-  }
-  .workspaces main:not(.library) nav a[href='#planner'] {
-    order: -2;
-  }
-  .workspaces main:not(.library) nav a[href='#kerfpath'] {
-    order: -1;
   }
 }
 @media (max-width: 850px) {

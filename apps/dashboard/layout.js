@@ -115,6 +115,33 @@ function editablePlan(p) {
   return p;
 }
 export const snapshot = () => structuredClone(plan);
+
+function emptySystem(profile) {
+  return profile === 'gf' ? fresh() : {
+    ...fresh(), profile, width: 10, depth: 4, options: { ...defaults, hfWall: 1.2 },
+  };
+}
+
+// Keep an existing organizer revision and never replace a linked case interior.
+export function choosePlan(system) {
+  // A home tab can stay open while a different tab saves a project.
+  const saved = localStorage.getItem(key);
+  if (saved && saved !== JSON.stringify(plan)) {
+    const latest = editablePlan(validatePlan(JSON.parse(saved)));
+    if (JSON.stringify(latest) !== JSON.stringify(plan)) {
+      plan = latest;
+      selected = -1;
+      journal.reset();
+    }
+  }
+  if (plan.interior) return 'This layout belongs to a case. Your case interior is still open.';
+  if ((plan.profile === 'gf') === (system === 'gf')) return;
+  const pristine = !plan.bins.length && JSON.stringify(plan) === JSON.stringify(emptySystem(plan.profile));
+  if (!pristine && !confirm('Replace your current layout and its bins with an empty one?')) {
+    return 'Your current layout is still open.';
+  }
+  loadLayout(emptySystem(system === 'gf' ? 'gf' : 'high'), true);
+}
 export function loadLayout(p, keepHistory = false) {
   validatePlan(p);
   const next = editablePlan(structuredClone(p));
@@ -439,7 +466,7 @@ export function layout({ body, close, note, open }) {
         e.target.value = plan.profile;
         return;
       }
-      loadLayout(profile === 'gf' ? fresh() : { ...fresh(), profile, width: 10, depth: 4, options: { ...defaults, hfWall: 1.2 } }, true);
+      loadLayout(emptySystem(profile), true);
       open('layout');
     } else {
       loadLayout({ ...plan, profile }, true);

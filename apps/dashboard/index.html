@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Maker Workbox</title>
+<meta name="description" content="Edit SCAD files in 3D, plan Gridfinity drawers and Harbor Freight organizers, make labels, or lay out cuts on sheets and boards.">
+<link rel="stylesheet" href="/landing/home.css">
 <script type="importmap">{"imports":{"three":"/bins/lib/three.module.js"}}</script>
 <style>
 * { box-sizing:border-box }
@@ -134,16 +136,6 @@ main .case-card { display:flex; flex-direction:column; min-width:0 }
 [data-theme=dark] .case-card small { background:#252b2f; border-color:#455156 }
 main .case-card small a { display:inline; color:light-dark(#086651,#96dec5); padding:0; border:0; background:transparent; text-decoration:underline; text-underline-offset:2px; box-shadow:none }
 @media(max-width:760px){.case-card small{padding:0 12px 12px}}
-main .community { margin-top:32px; border-top:1px solid #839b932f; padding-top:20px }
-.community h2 { margin:0 0 5px }
-.community-links { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:14px }
-.community-links a { display:block; padding:15px 16px }
-.community-links strong { display:flex; align-items:center; gap:10px; margin-bottom:8px }
-.community-links strong span { margin-left:auto }
-.community-links img { flex:none; width:36px; height:36px; min-height:0; padding:3px; box-sizing:border-box; background:#fff; border:1px solid #15292219 }
-.community-links span { color:light-dark(#197459,#8ae3bd) }
-.community-links p { font-size:14px }
-@media(max-width:760px){.community-links{grid-template-columns:1fr;gap:8px}}
 </style>
 </head>
 <body>
@@ -212,23 +204,61 @@ main .community { margin-top:32px; border-top:1px solid #839b932f; padding-top:2
 <span role="status"></span></div>
 <div class="wb-start"><button disabled data-panel="projects">Saved projects</button><button disabled data-panel="queue">Print queue</button><button id="offline">Save offline</button></div><small id="offline-note" role="status"></small>
 </div>
-<nav aria-label="Choose a tool">
-<a href="#planner">
-<svg viewBox="0 0 152 100" aria-hidden="true">
-<rect x="18" y="10" width="116" height="80" rx="7" fill="#fff"/>
-<rect x="24" y="16" width="50" height="32" rx="4" fill="#cbb9ef"/>
-<rect x="24" y="52" width="23" height="32" rx="4" fill="#b4e3da"/>
-<rect x="51" y="52" width="23" height="32" rx="4" fill="#b4e3da"/>
-<rect x="78" y="16" width="50" height="68" rx="4" fill="#e1d7f6"/>
-<path d="M95 49l22 9-9 3 6 10-5 3-6-10-6 7z" fill="#665290"/>
-</svg>
-<h2>Planner <span>→</span></h2><p>Trace tools from photos, arrange parts bins and fit a case or drawer.</p></a>
+<div id="landing">
+  <section class="editor feature" aria-labelledby="editor-title">
+    <div class="copy">
+      <h2 id="editor-title">SCAD editor</h2>
+      <p>Open a .scad file or start from an example. Edit the code, adjust dimensions and measure the model in 3D. Export an STL or 3MF for your slicer.</p>
+      <div class="actions">
+        <a class="primary" href="#cad">Open in browser</a>
+        <a class="desktop" href="https://github.com/MakerWorkbox/makerworkbox-scad/releases">Desktop releases ↗</a>
+      </div>
+      <small>Windows builds are tested. Linux and macOS builds are experimental.</small>
+    </div>
+    <div class="picture"><img src="/landing/editor.png" alt="SCAD code and a 3D preview of a bin with six compartments." width="1480" height="870"></div>
+  </section>
+  <div class="systems">
+    <section class="system gf" aria-labelledby="gridfinity-title">
+      <div class="art"><img src="/landing/drawer.webp" alt="" width="640" height="442"></div>
+      <div class="heading"><h2 id="gridfinity-title">Gridfinity</h2><p>For drawers on a 42 mm grid.</p></div>
+      <ul>
+        <li><a href="#planner-gf" data-system="gf"><strong>Plan a drawer</strong><small>Arrange bins and trace tools from photos.</small></a></li>
+        <li><a href="#bins"><strong>Make a bin</strong><small>Set the size, dividers and label sockets.</small></a></li>
+        <li><a href="#gridclick"><strong>Make a baseplate</strong><small>Split a drawer base into pieces that fit your printer.</small></a></li>
+        <li><a href="#labels"><strong>Make labels</strong><small>Add text and hardware symbols to snap labels.</small></a></li>
+      </ul>
+    </section>
+    <section class="system hf" aria-labelledby="hf-title">
+      <div class="art"><img src="/landing/organizer.webp" alt="" width="900" height="667"></div>
+      <div class="heading"><h2 id="hf-title">HF organizers</h2><p>Harbor Freight Storehouse medium (93928) and large (93927).</p></div>
+      <ul>
+        <li><a href="#planner-hf" data-system="hf"><strong>Plan an organizer</strong><small>Arrange bins around the handle.</small></a></li>
+        <li><a href="#storehouse"><strong>Make a bin</strong><small>Choose the case, dividers and label holder.</small></a></li>
+        <li><a href="#labels"><strong>Make labels</strong><small>Choose the label size, text and symbols.</small></a></li>
+      </ul>
+    </section>
+  </div>
+  <section class="feature cutlist" aria-labelledby="cutlist-title">
+    <div class="picture"><svg viewBox="0 0 200 130" aria-hidden="true"><rect x="16" y="13" width="168" height="104" rx="2" fill="#f4f8fc"/><g stroke="#355678" stroke-width="1.5"><path fill="#a9c8e8" d="M20 17h92v58H20z"/><path fill="#f3cfa5" d="M115 17h65v40h-65z"/><path fill="#a8d8cc" d="M115 60h44v53h-44z"/><path fill="#a9c8e8" d="M20 78h44v35H20z"/><path fill="#f3cfa5" d="M67 78h45v35H67z"/></g><path stroke="#7d93a8" stroke-width="1.5" d="M162 80l18-18M162 97l18-18M162 113l18-18"/></svg></div>
+    <div class="copy">
+      <h2 id="cutlist-title">Cutlist</h2>
+      <p>Enter part sizes, stock and blade kerf to lay out cuts on sheets and boards.</p>
+      <div class="actions"><a class="primary" href="#kerfpath">Open Cutlist</a></div>
+    </div>
+  </section>
+  <div class="resources">
+    <a href="#customizer">All models</a>
+    <a href="https://github.com/MakerWorkbox/makerworkbox-scad#start">SCAD documentation ↗</a>
+    <a href="#about">Credits and source</a>
+  </div>
+</div>
+<nav id="model-library" aria-label="Choose a model" hidden>
 <a href="#gridclick">
 <img src="/gridclick.webp" alt="" />
 <h2>Baseplates <span>→</span></h2><p>Size and split Gridfinity baseplates for your drawers.</p></a>
 <a href="#bins">
 <img src="/bins.webp" alt="" />
-<h2>Gridfinity bins <span>→</span></h2><p>Build Gridfinity bins with dividers and Cullenect label sockets.</p></a>
+<h2>Gridfinity bins <span>→</span></h2><p>Build Gridfinity bins with dividers and snap label sockets.</p></a>
 <a href="#storehouse">
 <img src="/storehouse.webp" alt="" />
 <h2>HF bins <span>→</span></h2><p>Fit Harbor Freight Storehouse organizers 93928 and 93927.</p></a>
@@ -248,31 +278,10 @@ main .community { margin-top:32px; border-top:1px solid #839b932f; padding-top:2
 </svg>
 <h2>SBC cases <span>→</span></h2><p>Make a Raspberry Pi, NodeMCU or WisBlock enclosure with room for add-on boards and ports.</p></a>
 <small>Based on <a href="https://github.com/hominoids/SBC_Case_Builder" target="_blank" rel="noopener noreferrer">github.com/hominoids/SBC_Case_Builder</a></small></div>
-<a href="#labels">
-<img src="/labels.webp" alt="" />
-<h2>Labels <span>→</span></h2><p>Make snap labels for bins and slide-in nameplates for cases.</p></a>
-<a href="#kerfpath">
-<svg viewBox="0 0 200 130" aria-hidden="true"><rect x="36" y="21" width="128" height="88" rx="2"/><path d="M36 48h128M36 75h80M116 48v61M67 75v34M92 21v27"/><path fill="#b1c7e3" d="M116 48h48v61h-48z"/></svg>
-<h2>Cut optimizer <span>→</span></h2><p>Optimize cut lists and lay out parts on sheet stock.</p></a>
 <a href="#cad">
 <img src="/cad/icon.svg" alt="" />
 <h2>SCAD Editor <span>→</span></h2><p>Write OpenSCAD code or customize a template with a live 3D preview.</p></a>
 </nav>
-<section class="community" aria-labelledby="community-title">
-<h2 id="community-title">Community tools</h2>
-<p>Independent sites open in a new tab. Your project stays here.</p>
-<div class="community-links">
-<a href="https://bumpmesh.com/" target="_blank" rel="noopener noreferrer">
-<strong><img src="/community/bumpmesh.png" alt="" width="36" height="36">BumpMesh <span aria-hidden="true">↗</span></strong>
-<p>Add grip or a surface pattern to a 3D model before slicing.</p></a>
-<a href="https://boxes.hackerspace-bamberg.de/" target="_blank" rel="noopener noreferrer">
-<strong><img src="/community/boxes.svg" alt="" width="36" height="36">Boxes.py <span aria-hidden="true">↗</span></strong>
-<p>Generate laser-cut boxes, trays and dividers for your material thickness.</p></a>
-<a href="https://teachingtechyt.github.io/calibration.html" target="_blank" rel="noopener noreferrer">
-<strong><img src="/community/teaching-tech.png" alt="" width="36" height="36">Teaching Tech <span aria-hidden="true">↗</span></strong>
-<p>Calibrate your printer’s first layer, flow and retraction with guided tests.</p></a>
-</div>
-</section>
 </main>
 <script src="/templates.js"></script>
 <script type="module" src="/offline.js"></script><script src="/cad.js"></script>
@@ -369,7 +378,12 @@ function switchTool() {
   }
   const title = active.getAttribute('aria-label');
   home.hidden = Boolean(url) || hash === '#planner';
-  document.title = home.hidden ? title + ' · Maker Workbox' : 'Maker Workbox';
+  const library = hash === '#customizer';
+  home.classList.toggle('library', library);
+  home.querySelector('h1').textContent = library ? 'Choose a model' : 'What are you making?';
+  document.querySelector('#landing').hidden = library;
+  document.querySelector('#model-library').hidden = !library;
+  document.title = home.hidden ? title + ' · Maker Workbox' : library ? 'Customizer · Maker Workbox' : 'Maker Workbox';
   if (url) {
     // Keep each app mounted so switching preserves unsaved inputs and previews.
     if (!frames.has(url)) {

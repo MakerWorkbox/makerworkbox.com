@@ -10,6 +10,7 @@ rmSync('dist', { recursive: true, force: true });
 cpSync('apps/generators/dist', 'dist', { recursive: true });
 cpSync('apps/dashboard/planner', 'dist/planner', { recursive: true });
 cpSync('apps/dashboard/index.html', 'dist/index.html');
+cpSync('apps/dashboard/landing', 'dist/landing', { recursive: true });
 for (const file of ['workbox.js','workbox.css','layout.js','queue.js','queue-store.js','pack-worker.js','projects.js'])
   cpSync('apps/dashboard/' + file, 'dist/' + file);
 for (const name of ['gridclick', 'bins', 'storehouse', 'labels']) cpSync('apps/dashboard/' + name + '.webp', 'dist/' + name + '.webp');

@@ -3,9 +3,9 @@ import { test, expect } from '@playwright/test';
 
 test('Workshop keeps the configured bin open while editing labels', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('main nav img')).toHaveCount(6);
+  await expect(page.locator('#landing img')).toHaveCount(3);
   await expect.poll(() => page.locator('main img').evaluateAll(images => images.every(image => image.naturalWidth > 0))).toBe(true);
-  await page.locator('main a[href="#storehouse"]').click();
+  await page.locator('#landing a[href="#storehouse"]').click();
   await expect(page.locator('header button:not(#workbox,#printer-profile,#more-tools,#workspace):visible, header [target=_blank]')).toHaveCount(0);
   await expect(page.locator('header nav')).toBeInViewport();
   const storage = page.frameLocator('iframe[title="Storehouse"]');
@@ -170,7 +170,7 @@ test('compact navigation keeps every tool and theme accessible across rotations'
 
 test('case source links are separate from tool navigation', async ({ page }) => {
   for (const [tool, repo] of [['cases', 'smkent/monoscad'], ['enclosures', 'hominoids/SBC_Case_Builder']]) {
-    await page.goto('/#home');
+    await page.goto('/#customizer');
     const card = page.locator('.case-card').filter({ has: page.locator(`a[href="#${tool}"]`) });
     const source = card.getByRole('link', { name: 'github.com/' + repo });
     await expect(source).toHaveAttribute('href', 'https://github.com/' + repo);
@@ -181,33 +181,91 @@ test('case source links are separate from tool navigation', async ({ page }) => 
   }
 });
 
-test('home lists every toolbar tool once and opens the planner', async ({ page }, info) => {
+test('home opens the SCAD editor, storage tools and Cutlist without replacing the customizer', async ({page}, info) => {
   await page.goto('/');
-  const logo = page.locator('main a[href="#cad"] img');
-  await expect(logo).toHaveAttribute('src', '/cad/icon.svg');
-  await expect.poll(() => logo.evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
-  const external = page.locator('.community-links a');
-  await expect(external).toHaveCount(3);
-  await expect(external.first()).toHaveAttribute('href', 'https://bumpmesh.com/');
-  for (const link of await external.all()) {
-    const icon = link.locator('img');
-    await expect(icon).toHaveAttribute('src', /^\/community\//);
-    await expect.poll(() => icon.evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
-    await expect(link).toHaveAttribute('target', '_blank');
-    await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
-  }
-  const hashes = selector => page.locator(selector).evaluateAll(links => links.map(link => link.hash));
-  expect(await hashes('main nav a[href^="#"]')).toEqual(await hashes('header .rail a'));
+  const landing = page.locator('#landing');
+  const models = page.locator('#model-library');
+  const open = landing.getByRole('link', {name: 'Open in browser'});
+  await expect(landing.getByRole('heading').first()).toHaveText('SCAD editor');
+  await expect(open).toHaveAttribute('href', '#cad');
+  await expect(landing.locator('.desktop')).toHaveAttribute('href', /^https:\/\/github\.com\/MakerWorkbox\/makerworkbox-scad\/releases/);
+  await expect(landing.locator('.cutlist a')).toHaveAttribute('href','#kerfpath');
+  await expect(landing.locator('[href="#cases"],[href="#enclosures"]')).toHaveCount(0);
+  await expect(models).toBeHidden();
+  await expect.poll(() => landing.locator('img').evaluateAll(imgs => imgs.every(i => i.naturalWidth > 0))).toBe(true);
   for (const width of [1440, 820, 375, 320]) {
     await page.setViewportSize({ width, height: 812 });
     await page.emulateMedia({ colorScheme: width === 375 ? 'dark' : 'light' });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await expect(page.locator('main a[href="#planner"]')).toBeInViewport();
-    if (width === 1440 || width === 375) await page.screenshot({ path: info.outputPath('home-' + width + '.png') });
+    await expect(open).toBeInViewport();
+    if (width === 1440 || width === 375) await page.screenshot({ path: info.outputPath('home-' + width + '.png'),fullPage:true });
   }
-  await page.locator('main a[href="#planner"]').click();
+  await landing.getByRole('link',{name:'All models'}).click();
+  await expect(models).toBeVisible();
+  await expect(landing).toBeHidden();
+  expect(await models.locator('a[href^="#"]').evaluateAll(links => links.map(link=>link.hash).sort())).toEqual(
+    ['#bins','#cad','#cases','#enclosures','#gridclick','#storehouse']);
+  await page.goBack();
+  await expect(landing).toBeVisible();
+  await expect(models).toBeHidden();
+  await landing.getByRole('link',{name:/Plan a drawer/}).click();
   await expect(page.locator('#wb-board')).toBeVisible();
   await expect(page.locator('header a[href="#planner"]')).toHaveAttribute('aria-current', 'page');
+});
+
+test('organizer shortcut selects HF, keeps an existing revision and respects a canceled switch', async ({page}) => {
+  await page.goto('/');
+  const hf = page.locator('#landing [data-system="hf"]');
+  await hf.click();
+  await expect(page.locator('#system')).toHaveValue('high');
+  await page.selectOption('#system', 'short');
+  await page.click('#add');
+  await page.goto('/#home');
+  await hf.click();
+  await expect(page.locator('#system')).toHaveValue('short');
+  await page.goto('/#home');
+  page.once('dialog', dialog => dialog.dismiss());
+  await page.locator('#landing [data-system="gf"]').click();
+  await expect(page.locator('#system')).toHaveValue('short');
+  await expect(page.locator('#wb-note')).toContainText('still open');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('makerworkbox.layout.v1')).bins)).toHaveLength(1);
+  await page.goto('/#home');
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('#landing [data-system="gf"]').click();
+  await expect(page.locator('#system')).toHaveValue('gf');
+});
+
+test('a planner shortcut can be opened directly and reload keeps the selected profile', async ({page}) => {
+  await page.goto('/#planner-hf');
+  await expect(page.locator('#system')).toHaveValue('high');
+  await expect(page).toHaveURL(/#planner$/);
+  await page.selectOption('#system','tall');
+  await page.reload();
+  await expect(page.locator('#system')).toHaveValue('tall');
+});
+
+test('an older homepage tab preserves another tab’s saved case interior', async ({page,context}) => {
+  await page.goto('/');
+  await expect(page.locator('#workbox')).toBeEnabled();
+  const other = await context.newPage();
+  await other.goto('/');
+  const interior = {profile:'gf', width:126, depth:126, height:4, bins:[], interior:true};
+  await other.evaluate(p=>localStorage.setItem('makerworkbox.layout.v1', JSON.stringify(p)),interior);
+  await page.locator('#landing [data-system="hf"]').click();
+  await expect(page.locator('#system')).toBeVisible();
+  expect(await other.evaluate(()=> JSON.parse(localStorage.getItem('makerworkbox.layout.v1')))).toEqual(interior);
+  await expect(page.locator('#wb-note')).toContainText('case interior');
+});
+
+test('the organizer shortcut leaves an existing case interior intact', async ({page}) => {
+  await page.goto('/');
+  const interior = {profile: 'gf', width: 126, depth: 126, height: 4, bins: [], interior: true};
+  await page.evaluate(p => localStorage.setItem('makerworkbox.layout.v1', JSON.stringify(p)), interior);
+  await page.reload();
+  await page.locator('#landing [data-system="hf"]').click();
+  await expect(page.locator('#system')).toHaveValue('gf');
+  await expect(page.locator('#wb-note')).toContainText('case interior');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('makerworkbox.layout.v1')))).toEqual(interior);
 });
 
 test('planner fills the workspace and shares the toolbar printer', async ({page},info)=>{

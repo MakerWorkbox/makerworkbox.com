@@ -1,0 +1,96 @@
+#landing {
+  --surface: light-dark(#fff, #252b2f);
+  --edge: light-dark(#cedbd5, #415055);
+  --muted: light-dark(#485e59, #b6c6c4);
+  --accent: light-dark(#076453, #90e0c8);
+  display: grid;
+  gap: 20px;
+  line-height: 1.45;
+}
+#landing h2 { margin: 0; font: 650 25px/1.2 system-ui; letter-spacing: -.035em; }
+#landing p { color: var(--muted); margin-top: 6px; font-size: 16px; }
+#landing a {
+  display: block;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+}
+#landing :focus-visible { outline: 3px solid #e79423; outline-offset: -3px; }
+#landing img, #landing svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: 0;
+  background: none;
+  min-height: 0;
+}
+#landing section {
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  overflow: hidden;
+}
+#landing .feature {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+}
+#landing .copy { padding: clamp(22px, 2.3vw, 34px); align-self: center; }
+#landing .editor h2 { font-size: clamp(28px, 3vw, 36px); }
+#landing .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+#landing .actions a {
+  padding: 10px 15px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+#landing .actions a:hover { border-color: var(--accent); }
+#landing .actions .primary { background: #086651; color: #fff; border-color: transparent; }
+#landing .actions .primary:hover { background: #075140; }
+#landing .copy small { display: block; color: var(--muted); font-size: 13px; margin-top: 12px; }
+#landing .picture { background: #20262a; min-height: 180px; position: relative; }
+#landing .editor .picture { min-height: clamp(255px, 24vw, 360px); }
+#landing .picture img { position: absolute; inset: 0; object-fit: cover; object-position: 50% 0; }
+#landing .systems { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; }
+#landing .system { display: grid; grid-template-rows: subgrid; grid-row: span 3; }
+#landing .heading { padding: 19px 22px; }
+#landing .art { height: clamp(170px, 16vw, 226px); background: light-dark(#e7efee, #21373d); }
+#landing .art img { object-fit: contain; padding: 8px; }
+#landing .hf .art { background: light-dark(#faf0d7, #3a3329); }
+#landing .hf { --accent: light-dark(#86570a, #ffd481); }
+#landing ul { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-rows: 1fr; }
+#landing li { border-top: 1px solid var(--edge); }
+#landing li a {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-content: center;
+  column-gap: 12px;
+  height: 100%;
+  padding: 12px 22px;
+}
+#landing li a:hover { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+#landing li a::after { content: '→'; grid-area: 1 / 2 / 3 / 3; align-self: center; font-size: 21px; color: var(--accent); }
+#landing li small { grid-column: 1; color: var(--muted); font-size: 14px; }
+#landing li strong { font-size: 17px; font-weight: 620; }
+#landing .cutlist { grid-template-columns: minmax(0,1fr) minmax(0,2fr); }
+#landing .cutlist .picture { background: light-dark(#e7eef7, #27374a); }
+#landing .picture svg { position: absolute; inset: 0; padding: 13px; stroke: none; }
+#landing .resources { display: flex; gap: 8px 20px; flex-wrap: wrap; color: var(--accent); font-size: 14px; }
+#landing .resources a { padding: 7px 0; }
+#landing .resources a:hover { text-decoration: underline; }
+@media (max-width: 760px) {
+  main:not(.library) h1 { font-size: clamp(23px, 7vw, 34px); }
+  main:not(.library) { padding-top: 22px; }
+  main:not(.library) .intro { margin-bottom: 18px; }
+  #landing .systems { grid-template-columns: 1fr; row-gap: 0; }
+  #landing .hf { margin-top: 20px; }
+  #landing .feature { grid-template-columns: 1fr; }
+  #landing .editor .picture { order: -1; min-height: 0; aspect-ratio: 1480 / 870; }
+  #landing .copy, #landing .heading { padding: 18px; }
+  #landing .actions { margin-top: 14px; }
+  #landing .actions a { font-size: 14px; padding-inline: 11px; }
+  #landing li a { padding-inline: 18px; }
+  #landing .cutlist .picture { min-height: 144px; }
+}

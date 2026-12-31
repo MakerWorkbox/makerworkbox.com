@@ -1,4 +1,4 @@
-import { layout, snapshot, loadLayout } from './layout.js';
+import { layout, snapshot, loadLayout, choosePlan } from './layout.js';
 import { projects, readShared } from './projects.js';
 import { queue, enqueue, initializeQueue } from './queue.js';
 
@@ -54,6 +54,24 @@ dialog.querySelector('#profiles').onclick = () => {
 };
 const shared = () => readShared({ open, loadLayout, note });
 function route() {
+  const shortcut = /^#planner-(hf|gf)$/.exec(location.hash);
+  if (shortcut) {
+    let message;
+    try {
+      message = choosePlan(shortcut[1]);
+    } catch {
+      history.replaceState(null, '', '#home');
+      document.querySelector('#offline-note').textContent = 'Could not open the saved layout. Check your browser storage and try again.';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+      return;
+    }
+    // Keep the shared Planner URL neutral so reload and history restore the current layout.
+    history.replaceState(null, '', '#planner');
+    open('layout');
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    if (message) note(message);
+    return;
+  }
   const planning = dialog.classList.contains('planning');
   if (location.hash === '#planner') {
     if (!dialog.open || !planning) open('layout');

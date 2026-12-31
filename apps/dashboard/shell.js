@@ -4,8 +4,6 @@ const trigger = document.querySelector('#workspace');
 const menu = document.querySelector('#workspace-menu');
 const input = menu.querySelector('input');
 const results = menu.querySelector('section');
-const home = document.querySelector('main');
-const models = ['#bins', '#storehouse', '#gridclick', '#cases', '#enclosures'];
 const icons = new Map(
   [...document.querySelectorAll('.rail a, .info')].map((a) => [a.hash, a.querySelector('svg')]),
 );
@@ -31,13 +29,6 @@ function update() {
   const route = location.hash === '#credits' ? '#about' : location.hash;
   trigger.querySelector('span').textContent = workspace_title(route);
   trigger.querySelector('i').replaceChildren(icon(route));
-  const library = route === '#customizer';
-  home.classList.toggle('library', library);
-  if (library) document.title = 'Customizer · Maker Workbox';
-  home.querySelector('h1').textContent = library ? 'Choose a model' : 'What are you making?';
-  for (const card of home.querySelectorAll('nav a')) {
-    card.hidden = library && !models.includes(card.hash) && card.hash !== '#cad';
-  }
   if (menu.matches(':popover-open')) menu.hidePopover();
 }
 try {
