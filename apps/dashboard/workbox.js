@@ -61,7 +61,7 @@ function route() {
       message = choosePlan(shortcut[1]);
     } catch {
       history.replaceState(null, '', '#home');
-      document.querySelector('#offline-note').textContent = 'Could not open the saved layout. Check your browser storage and try again.';
+      document.querySelector('#offline-note').textContent = 'Could not read the saved layout. Open Planner from the toolbar to check your layout.';
       window.dispatchEvent(new HashChangeEvent('hashchange'));
       return;
     }

@@ -14,6 +14,13 @@ import { partsDialog } from './planner/parts.js';
 const journal = layoutHistory();
 const fresh = () => ({ profile: 'gf', width: 420, depth: 294, height: 4, bins: [] });
 const key = 'makerworkbox.layout.v1';
+let storedLayout = null;
+let unsavedLayout = false;
+function storeLayout(json) {
+  localStorage.setItem(key, json);
+  storedLayout = json;
+  unsavedLayout = false;
+}
 let plan = fresh(),
   selected = -1;
 function grid(p) {
@@ -125,9 +132,11 @@ function emptySystem(profile) {
 // Keep an existing organizer revision and never replace a linked case interior.
 export function choosePlan(system) {
   // A home tab can stay open while a different tab saves a project.
+  if (unsavedLayout) return 'This layout has unsaved changes. Save a backup before switching systems.';
   const saved = localStorage.getItem(key);
-  if (saved && saved !== JSON.stringify(plan)) {
-    const latest = editablePlan(validatePlan(JSON.parse(saved)));
+  if (saved !== storedLayout) {
+    const latest = saved === null ? fresh() : editablePlan(validatePlan(JSON.parse(saved)));
+    storedLayout = saved;
     if (JSON.stringify(latest) !== JSON.stringify(plan)) {
       plan = latest;
       selected = -1;
@@ -145,13 +154,14 @@ export function choosePlan(system) {
 export function loadLayout(p, keepHistory = false) {
   validatePlan(p);
   const next = editablePlan(structuredClone(p));
-  localStorage.setItem(key, JSON.stringify(next));
+  storeLayout(JSON.stringify(next));
   if (!keepHistory) journal.reset();
   plan = next;
   selected = -1;
 }
 try {
-  plan = editablePlan(validatePlan(JSON.parse(localStorage.getItem(key))));
+  storedLayout = localStorage.getItem(key);
+  plan = editablePlan(validatePlan(JSON.parse(storedLayout)));
 } catch {}
 function settings(b) {
   const { profile, height, options: o = defaults } = plan;
@@ -237,8 +247,10 @@ window.updateLinkedCase = (frame, previous, params) => {
   journal.relink(plan.caseQuery, saved);
   plan.caseQuery = saved;
   try {
-    if (localStorage.getItem(key) === before) localStorage.setItem(key, JSON.stringify(plan));
+    if (localStorage.getItem(key) === before) storeLayout(JSON.stringify(plan));
+    else unsavedLayout = true;
   } catch {
+    unsavedLayout = true;
     // The live case remains usable. Planner reports storage errors on the next edit.
   }
 };
@@ -917,8 +929,13 @@ export function layout({ body, close, note, open }) {
     $('#plan-undo').disabled = !journal.undo;
     $('#plan-redo').disabled = !journal.redo;
     try {
-      localStorage.setItem(key, json);
+      if (unsavedLayout && localStorage.getItem(key) !== storedLayout) {
+        note('Another tab saved a different layout. Save a backup of this tab before reloading.');
+      } else {
+        storeLayout(json);
+      }
     } catch {
+      unsavedLayout = true;
       note('Storage full. This layout is only available in this tab.');
     }
     for (const { el } of grids.values()) el.replaceChildren();

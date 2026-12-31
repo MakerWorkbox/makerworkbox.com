@@ -244,6 +244,26 @@ test('a planner shortcut can be opened directly and reload keeps the selected pr
   await expect(page.locator('#system')).toHaveValue('tall');
 });
 
+test('a full browser store never replaces in-memory bins or their undo history', async ({page}) => {
+  await page.goto('/#planner');
+  await page.click('#add');
+  await page.evaluate(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'makerworkbox.layout.v1') throw new DOMException('Full', 'QuotaExceededError');
+      return write.call(this, key, value);
+    };
+  });
+  await page.click('#add');
+  await expect(page.locator('.tile')).toHaveCount(2);
+  await page.goto('/#home');
+  await page.locator('#landing [data-system="gf"]').click();
+  await expect(page.locator('#system')).toHaveValue('gf');
+  await expect(page.locator('.tile')).toHaveCount(2);
+  await page.click('#plan-undo');
+  await expect(page.locator('.tile')).toHaveCount(1);
+});
+
 test('an older homepage tab preserves another tab’s saved case interior', async ({page,context}) => {
   await page.goto('/');
   await expect(page.locator('#workbox')).toBeEnabled();
