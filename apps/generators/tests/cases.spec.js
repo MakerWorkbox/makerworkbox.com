@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { unzipSync, strFromU8 } from 'fflate';
-const ready = async (page) => expect(page.locator('#status')).toHaveText('Ready', { timeout: 20000 });
+const ready = async (page, timeout = 20000) => expect(page.locator('#status')).toHaveText('Ready', { timeout });
 test('rugged case and hardware, previews and downloadable set', async ({ page }, info) => {
   page.on('pageerror', (e) => console.log(e.message));
   await page.goto('/bins/cases/');
@@ -192,7 +192,7 @@ test('case nameplate goes through Labels and returns to the assembly', async ({ 
     frame.evaluate(() => location.reload()),
   ]);
   await expect(tool.locator('#applied')).toContainText('Tool kit', { timeout: process.env.CI ? 60000 : 25000 });
-  await ready(tool);
+  await ready(tool, process.env.CI ? 60000 : 20000);
   await tool.getByRole('button', { name: 'Nameplate', exact: true }).click();
   const event = page.waitForEvent('download');
   await tool.locator('#mf').click();
