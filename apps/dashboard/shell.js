@@ -41,11 +41,10 @@ try {
     addEventListener('hashchange', update);
     wide.addEventListener('change', arrange);
     matchMedia('(max-width:850px)').addEventListener('change', arrange);
-    menu.addEventListener('toggle', (event) => {
+    menu.addEventListener('beforetoggle', (event) => {
       if (event.newState === 'open') {
         input.value = '';
         search();
-        input.focus();
       }
     });
     input.oninput = search;

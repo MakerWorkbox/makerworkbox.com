@@ -23,6 +23,27 @@ test('the Rust editor retains the model and queues a 3D print', async ({ page })
   await expect(page.locator('#wb-body')).toContainText('Spacer');
   expect(errors).toEqual([]);
 });
+test('the workspace picker keeps input typed as soon as it opens', async ({ page }) => {
+  await page.goto('/');
+  const trigger = page.locator('#workspace');
+  await expect(trigger).toBeVisible();
+  // Reproduce input in the same task that opens the popover, before its queued toggle event.
+  await trigger.evaluate(async (button) => {
+    const menu = button.popoverTargetElement;
+    const opened = new Promise(resolve => menu.addEventListener('toggle', resolve, { once: true }));
+    button.click();
+    const input = menu.querySelector('input');
+    input.value = 'rugged lid';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await opened;
+  });
+  const input = page.locator('#workspace-menu input');
+  await expect(input).toHaveValue('rugged lid');
+  await expect(input).toBeFocused();
+  await input.press('Enter');
+  await expect(page).toHaveURL(/#cases$/);
+});
+
 test('the workspace picker searches models and restores the current route', async ({ page }) => {
   await page.goto('/');
   await page.click('#workspace');
