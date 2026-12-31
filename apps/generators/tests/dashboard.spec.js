@@ -1,5 +1,6 @@
 import { chooseWorkspace } from './workspaces.js';
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 
 test('Workshop keeps the configured bin open while editing labels', async ({ page }) => {
   await page.goto('/');
@@ -262,6 +263,14 @@ test('a full browser store never replaces in-memory bins or their undo history',
   await expect(page.locator('.tile')).toHaveCount(2);
   await page.click('#plan-undo');
   await expect(page.locator('.tile')).toHaveCount(1);
+  await page.click('#plan-redo');
+  await expect(page.locator('.tile')).toHaveCount(2);
+  await page.goto('/#home');
+  await page.locator('main [data-panel="projects"]').click();
+  const download = page.waitForEvent('download');
+  await page.click('#backup');
+  const backup = JSON.parse(readFileSync(await (await download).path()));
+  expect(JSON.parse(backup.data['makerworkbox.layout.v1']).bins).toHaveLength(2);
 });
 
 test('an older homepage tab preserves another tab’s saved case interior', async ({page,context}) => {

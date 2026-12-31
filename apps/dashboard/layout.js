@@ -122,6 +122,7 @@ function editablePlan(p) {
   return p;
 }
 export const snapshot = () => structuredClone(plan);
+export const unsavedSnapshot = () => unsavedLayout ? JSON.stringify(plan) : null;
 
 function emptySystem(profile) {
   return profile === 'gf' ? fresh() : {
@@ -132,10 +133,10 @@ function emptySystem(profile) {
 // Keep an existing organizer revision and never replace a linked case interior.
 export function choosePlan(system) {
   // A home tab can stay open while a different tab saves a project.
-  if (unsavedLayout) return 'This layout has unsaved changes. Save a backup before switching systems.';
+  if (unsavedLayout) return 'This layout has unsaved changes. Choose Back up workbox to keep a copy.';
   const saved = localStorage.getItem(key);
-  if (saved !== storedLayout) {
-    const latest = saved === null ? fresh() : editablePlan(validatePlan(JSON.parse(saved)));
+  if (saved && saved !== storedLayout) {
+    const latest = editablePlan(validatePlan(JSON.parse(saved)));
     storedLayout = saved;
     if (JSON.stringify(latest) !== JSON.stringify(plan)) {
       plan = latest;

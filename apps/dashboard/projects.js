@@ -1,4 +1,4 @@
-import { validatePlan } from './layout.js';
+import { unsavedSnapshot, validatePlan } from './layout.js';
 import { projectFile } from './planner/project-file.js';
 import { queueSnapshot, replaceQueue } from './queue.js';
 import { saveSnapshot, loadSnapshot, discardSnapshot } from './queue-store.js';
@@ -24,6 +24,7 @@ function portable({ queueId, queued, ...project }) {
 const localState = () => Object.fromEntries(keys.map((k) => [k, localStorage.getItem(k)]));
 function backup() {
   const data = localState();
+  data[layoutKey] = unsavedSnapshot() ?? data[layoutKey];
   if (data[projectsKey]) data[projectsKey] = JSON.stringify(read().map(portable));
   return data;
 }
