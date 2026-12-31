@@ -2,7 +2,7 @@
 
 # Maker Workbox
 
-[Maker Workbox Desktop](desktop/README.md) · [Maker Workbox SCAD](https://github.com/MakerWorkbox/makerworkbox-scad) · [Sponsor EEParker](https://github.com/sponsors/EEParker)
+[Maker Workbox Desktop](desktop/README.md) · [Maker Workbox SCAD](https://github.com/MakerWorkbox/makerworkbox-scad) · [Sponsor](https://github.com/sponsors/EEParker)
 
 Open [Maker Workbox](https://makerworkbox.com/) or run the suite locally. The dashboard opens the Planner, GridClick, Gridfinity bins, HF-compatible bins, Cases, SBC cases, Label Planner, Cut Optimizer, the SCAD editor and About. It keeps each tool open while you switch between them.
 

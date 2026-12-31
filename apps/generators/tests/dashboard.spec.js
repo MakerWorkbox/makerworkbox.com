@@ -103,6 +103,7 @@ test('theme slider supports dragging and fits small screens',async({page})=>{
   await expect(page.locator('html')).toHaveAttribute('data-theme','dark')
   const github = page.locator('.repositories summary')
   await github.click()
+  await expect(page.locator('.repositories a[href*="/sponsors/"]')).toHaveText('Sponsor')
   await expect(page.locator('.repositories a').evaluateAll(links=>links.map(link=>link.href))).resolves.toEqual([
     'https://github.com/MakerWorkbox/makerworkbox.com','https://github.com/MakerWorkbox/makerworkbox-scad','https://github.com/sponsors/EEParker'
   ])
